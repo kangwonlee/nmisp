@@ -53,16 +53,19 @@ def check_link_in_cell(cell, r, just_tested:List[str]=[]):
 
         parsed = up.urlparse(url)
 
-        if needs_header(parsed):
-            header = get_header()
-        elif (
+        if not is_checkable_url(parsed):
+            # anchors (#sec), relative paths (other.ipynb) and scheme-less links
+            # are not web URLs; requests would raise MissingSchema on them
+            continue
+
+        if (
             (os.environ.get('CI', 'false').lower() == 'true') and
             parsed.netloc.endswith('github.com')
         ):
             # GitHub links can be rate-limited for unauthenticated requests from CI runners
             continue
-        else:
-            header = None
+
+        header = get_header()
 
         req = requests.get(
             url,
@@ -74,15 +77,11 @@ def check_link_in_cell(cell, r, just_tested:List[str]=[]):
         req.raise_for_status()
 
 
-def needs_header(parsed):
-    return (
-        parsed.netloc.endswith('wikimedia.org')
-        or parsed.netloc.endswith('medium.com')
-        or parsed.netloc.endswith('stackoverflow.com')
-        or parsed.netloc.endswith('askubuntu.com')
-        or parsed.netloc.endswith('stackexchange.com')
-        or parsed.netloc.endswith('towardsdatascience.com')
-    )
+def is_checkable_url(parsed) -> bool:
+    """
+    Only absolute http(s) URLs are fetched.
+    """
+    return parsed.scheme.lower() in ('http', 'https') and bool(parsed.netloc)
 
 
 def check_links_in_ipynb(ipynb_file_path:pathlib.Path):
@@ -121,12 +120,13 @@ def check_links_in_ipynb_cells_list(cells_list):
 
 @functools.lru_cache()
 def get_header() -> Dict[str, str]:
-    # How to use Python requests to fake a browser visit a.k.a and generate User Agent,
-    # https://stackoverflow.com/a/27652558
+    # A descriptive User-Agent with a contact URL, per the Wikimedia User-Agent policy
+    # https://meta.wikimedia.org/wiki/User-Agent_policy
+    # Generic (python-requests/x) and spoofed browser agents get 403 / 429 from Wikimedia.
     return {
         "User-Agent": (
-            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
-            "AppleWebKit/537.36 (KHTML, like Gecko) "
-            "Chrome/114.0.0.0 Safari/537.36"
+            "nmisp-link-checker/1.0 "
+            "(+https://github.com/kangwonlee/nmisp) "
+            f"python-requests/{requests.__version__}"
         )
     }
