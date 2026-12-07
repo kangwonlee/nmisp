@@ -65,7 +65,10 @@ def check_link_in_cell(cell, r, just_tested:List[str]=[]):
             # GitHub links can be rate-limited for unauthenticated requests from CI runners
             continue
 
-        header = get_header()
+        if needs_browser_header(parsed):
+            header = get_browser_header()
+        else:
+            header = get_header()
 
         req = requests.get(
             url,
@@ -75,6 +78,18 @@ def check_link_in_cell(cell, r, just_tested:List[str]=[]):
         )
         # https://2.python-requests.org/en/master/user/quickstart/#response-status-codes
         req.raise_for_status()
+
+
+def needs_browser_header(parsed) -> bool:
+    # hosts that previously got a browser User-Agent; kept as before (minus Wikimedia,
+    # which asks for a descriptive one). Some of them still 403 bots regardless.
+    return parsed.netloc.endswith((
+        'medium.com',
+        'stackoverflow.com',
+        'askubuntu.com',
+        'stackexchange.com',
+        'towardsdatascience.com',
+    ))
 
 
 def is_checkable_url(parsed) -> bool:
@@ -128,5 +143,18 @@ def get_header() -> Dict[str, str]:
             "nmisp-link-checker/1.0 "
             "(+https://github.com/kangwonlee/nmisp) "
             f"python-requests/{requests.__version__}"
+        )
+    }
+
+
+@functools.lru_cache()
+def get_browser_header() -> Dict[str, str]:
+    # How to use Python requests to fake a browser visit a.k.a and generate User Agent,
+    # https://stackoverflow.com/a/27652558
+    return {
+        "User-Agent": (
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+            "AppleWebKit/537.36 (KHTML, like Gecko) "
+            "Chrome/114.0.0.0 Safari/537.36"
         )
     }
