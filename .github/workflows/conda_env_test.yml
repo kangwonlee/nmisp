@@ -173,7 +173,8 @@ jobs:
   test_ipynb_colab:
     needs: badges
     name: test ipynb on Google Colab
-    runs-on: ubuntu-latest
+    # pinned: ubuntu-latest moved to 26.04, whose toolcache lacks Python 3.12.12 (Colab's version)
+    runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
     - uses: actions/checkout@v6
