@@ -48,6 +48,7 @@ flowchart TD
 | `40_linear_algebra_1` | 선형대수 1<br>Linear Algebra 1 | 벡터, 내적, 외적, 행렬<br>Vectors, Dot/Cross product, Matrix |
 | `50_ode` | 상미분방정식<br>ODE | 오일러, 훈, 룽게-쿠타<br>Euler, Heun, Runge-Kutta |
 | `60_linear_algebra_2` | 선형대수 2<br>Linear Algebra 2 | 연립방정식, 고유값, 가우스 소거<br>Systems of equations, Eigenvalues, Gauss elimination |
+| `65_ai_verification` | AI 수치 주장 검증<br>AI Numerical Claim Verification | 수치해석 오라클로 AI 주장 검증<br>Verifying AI claims with a numerical-analysis oracle |
 
 ## [Google Colab](https://colab.research.google.com) 에서 실행하기<br>Running on [Google Colab](https://colab.research.google.com)
 
