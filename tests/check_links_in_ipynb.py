@@ -4,6 +4,7 @@ import pathlib
 import re
 import urllib.parse as up
 import urllib.request as ur
+import warnings
 from typing import Dict, List
 
 import nbformat
@@ -76,8 +77,37 @@ def check_link_in_cell(cell, r, just_tested:List[str]=[]):
             headers=header,
             allow_redirects=True,
         )
+        if is_bot_blocked(parsed, req.status_code):
+            # these hosts refuse automated clients whatever the User-Agent;
+            # a 403 / 429 from them says nothing about the link, so warn instead of fail
+            warnings.warn(
+                f"{parsed.netloc} answered {req.status_code} to the link checker; not checked: {url}",
+                BotBlockedWarning,
+            )
+            continue
+
         # https://2.python-requests.org/en/master/user/quickstart/#response-status-codes
         req.raise_for_status()
+
+
+class BotBlockedWarning(UserWarning):
+    """A link on a host that blocks bots could not be checked."""
+
+
+def is_bot_blocked(parsed, status_code:int) -> bool:
+    """
+    403 / 429 from a host known to block automated clients.
+    Any other status (404, 5xx) from those hosts still fails.
+    """
+    return (status_code in (403, 429)) and parsed.netloc.endswith((
+        'quora.com',
+        'stackoverflow.com',
+        'stackexchange.com',
+        'askubuntu.com',
+        'realpython.com',
+        'towardsdatascience.com',
+        'medium.com',
+    ))
 
 
 def needs_browser_header(parsed) -> bool:
@@ -89,6 +119,7 @@ def needs_browser_header(parsed) -> bool:
         'askubuntu.com',
         'stackexchange.com',
         'towardsdatascience.com',
+        'hanbit.co.kr',  # 403 to non-browser agents (2026-12)
     ))
 
 

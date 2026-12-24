@@ -427,6 +427,43 @@ def test_check_link__skips_non_web_links(monkeypatch):
     cli.check_link_in_cell(cell, cli.get_re_markdown_simple_link(), [])
 
 
+class FakeResponse:
+    def __init__(self, status_code:int):
+        self.status_code = status_code
+
+    def raise_for_status(self):
+        if self.status_code >= 400:
+            raise requests.exceptions.HTTPError(f"{self.status_code}")
+
+
+@pytest.mark.parametrize("status_code", (403, 429))
+def test_check_link__bot_blocked_host_warns(monkeypatch, status_code):
+    """403 / 429 from a bot-blocking host is a warning, not a failure (offline)"""
+    monkeypatch.setattr(cli.requests, 'get', lambda *a, **k: FakeResponse(status_code))
+    cell = {
+        "cell_type": "markdown",
+        "metadata": {},
+        "source": "[q](https://www.quora.com/What-is-a-good-debugger-for-C++-programming)\n",
+    }
+    with pytest.warns(cli.BotBlockedWarning):
+        cli.check_link_in_cell(cell, cli.get_re_markdown_simple_link(), [])
+
+
+@pytest.mark.parametrize(
+    "url, status_code",
+    (
+        ("https://stackoverflow.com/questions/0/no-such-question", 404),
+        ("https://www.example.com/blocked", 403),
+    ),
+)
+def test_check_link__other_errors_still_fail(monkeypatch, url, status_code):
+    """404 from a bot-blocking host, or 403 from any other host, still fails (offline)"""
+    monkeypatch.setattr(cli.requests, 'get', lambda *a, **k: FakeResponse(status_code))
+    cell = {"cell_type": "markdown", "metadata": {}, "source": f"[x]({url})\n"}
+    with pytest.raises(requests.exceptions.HTTPError):
+        cli.check_link_in_cell(cell, cli.get_re_markdown_simple_link(), [])
+
+
 def test_get_header__descriptive_user_agent():
     ua = cli.get_header()['User-Agent']
     assert 'nmisp' in ua
