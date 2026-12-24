@@ -38,7 +38,42 @@ def _exec_notebook(path, tmp_path):
     )
     # run the command above
     # and raise an exception if error
-    subprocess.check_call(args, cwd=path.parent.absolute())
+    _run_with_kernel_start_retry(args, cwd=path.parent.absolute())
+
+
+# Parallel workers (pytest-xdist) occasionally race for the same ZMQ port
+# when starting a kernel; the notebook then fails before any cell runs.
+# Retry ONLY that startup failure; a failing cell is never retried.
+KERNEL_START_FAILURE_MARKERS = (
+    "Kernel died before replying to kernel_info",
+)
+KERNEL_START_ATTEMPTS = 3
+
+
+def _is_kernel_start_failure(stderr):
+    if "CellExecutionError" in stderr:
+        return False
+    return any(marker in stderr for marker in KERNEL_START_FAILURE_MARKERS)
+
+
+def _run_with_kernel_start_retry(args, cwd, attempts=KERNEL_START_ATTEMPTS):
+    for attempt in range(1, attempts + 1):
+        result = subprocess.run(
+            args, cwd=cwd, stderr=subprocess.PIPE, text=True,
+        )
+        sys.stderr.write(result.stderr)
+        if result.returncode == 0:
+            return
+        if attempt < attempts and _is_kernel_start_failure(result.stderr):
+            print(
+                f"kernel failed to start (attempt {attempt}/{attempts});"
+                " retrying",
+                file=sys.stderr,
+            )
+            continue
+        raise subprocess.CalledProcessError(
+            result.returncode, args, stderr=result.stderr,
+        )
 
 
 # https://docs.pytest.org/en/latest/example/parametrize.html
