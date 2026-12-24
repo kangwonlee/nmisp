@@ -186,7 +186,7 @@ jobs:
   test_ipynb_colab:
     needs: badges
     name: test ipynb on Google Colab
-    # pinned: ubuntu-latest moved to 26.04, whose toolcache lacks Python 3.12.12 (Colab's version)
+    # pinned runner image so the Python toolcache stays predictable
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
@@ -195,7 +195,8 @@ jobs:
     - name: setup python
       uses: actions/setup-python@v7
       with:
-        python-version: '3.12.12'
+        # Colab runtime moved to Python 3.13 (cp313 torch wheels, 2026-12-24)
+        python-version: '3.13'
 
     - name: Install uv
       uses: astral-sh/setup-uv@v7
@@ -203,7 +204,7 @@ jobs:
         version: "latest"
         enable-cache: true
         cache-suffix: "uv"
-        cache-dependency-glob: "tests/requirements.colab.2026.02.txt"
+        cache-dependency-glob: "tests/requirements.colab.2026.12.txt"
 
     - name: Create venv
       run: uv venv my_env
@@ -212,7 +213,9 @@ jobs:
       id: setup
       run: |
         source my_env/bin/activate
-        uv pip install -r ./tests/requirements.colab.2026.02.txt
+        uv pip install -r ./tests/requirements.colab.2026.12.txt
+        # CPU build from PyTorch's own index, as on Colab; PyPI's torch is the CUDA build
+        uv pip install --index-url https://download.pytorch.org/whl/cpu torch==2.14.1
 
     - name: list packages
       id: list_pakcages

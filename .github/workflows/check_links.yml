@@ -21,7 +21,7 @@ jobs:
         version: "latest"
         enable-cache: true
         cache-suffix: "uv"
-        cache-dependency-glob: "tests/requirements.colab.2026.02.txt"
+        cache-dependency-glob: "utils/requirements.txt"
 
     - name: Create venv
       run: uv venv my_env

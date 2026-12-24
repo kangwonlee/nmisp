@@ -1,0 +1,44 @@
+# Google Colab runtime as of 2026-12-24 (Python 3.13), the packages the
+# notebooks and the tests use, at the exact versions `pip freeze` reported
+# on Colab that day (tests/colab.26-12-24.txt in KW's working copy).
+#
+# torch is NOT listed: Colab installs the CPU build from
+# https://download.pytorch.org/whl/cpu, and the CI job does the same in a
+# separate step (`torch==2.14.1`, CPU index only). A plain PyPI install
+# would pull the CUDA build.
+#
+# Not on Colab, pinned for the test runner only: pytest-xdist.
+# To refresh: on Colab run `!pip freeze`, copy the same names' versions.
+
+Cython==3.0.12
+graphviz==0.21
+html5lib==1.1
+ipykernel==6.17.1
+ipython==7.34.0
+ipywidgets==7.7.1
+jupyter-console==6.6.3
+jupyter_client==7.4.9
+jupyter_core==5.9.1
+jupyter_server==2.21.1
+jupyterlab_pygments==0.3.0
+jupyterlab_widgets==3.0.17
+keras==3.15.1
+lxml==6.2.1
+matplotlib==3.10.0
+nbclient==0.10.4
+nbconvert==7.18.0
+nbformat==5.11.1
+notebook==6.5.7
+numpy==2.4.6
+openpyxl==3.1.5
+pandas==2.2.3
+pandas-datareader==0.11.1
+pytest==9.2.0
+pytest-xdist==3.8.0
+requests==2.34.2
+scikit-learn==1.6.1
+scipy==1.16.3
+seaborn==0.13.2
+statsmodels==0.15.0
+sympy==1.14.0
+tensorflow==2.22.0
