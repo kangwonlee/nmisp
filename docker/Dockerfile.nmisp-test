@@ -14,7 +14,10 @@
 #       -f docker/Dockerfile.nmisp-test -t nmisp-test:latest-nightly .
 
 ARG ENV_VARIANT=2026.07
-FROM condaforge/miniforge3:latest
+# Pinned by tag and digest so a rebuild gets the same base; Dependabot's docker
+# updater (/docker, weekly) proposes new tag@digest pairs as PRs.
+# 26.9.4-2 = the images `latest` pointed at on 2026-12-24 (same per-arch digests).
+FROM condaforge/miniforge3:26.9.4-2@sha256:3a0d9b6b5d8b9059aca9b82ee7660b5f558b71fe764b94dea294549e88287bcf
 ARG ENV_VARIANT
 
 # git is required by actions/checkout@v6 when run inside a container.
