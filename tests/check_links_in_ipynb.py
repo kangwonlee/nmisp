@@ -99,10 +99,14 @@ BOT_BLOCKED_PREFIX = "bot-blocked:"
 
 def is_bot_blocked(parsed, status_code:int) -> bool:
     """
-    403 / 429 from a host known to block automated clients.
-    Any other status (404, 5xx) from those hosts still fails.
+    429 (rate limited) from any host: it says nothing about the link, and a
+    shared CI runner IP can be sent to e.g. Google's "sorry" page from blogspot.
+    403 from a host known to block automated clients.
+    Any other status (404, 5xx, 403 elsewhere) still fails.
     """
-    return (status_code in (403, 429)) and parsed.netloc.endswith((
+    if status_code == 429:
+        return True
+    return (status_code == 403) and parsed.netloc.endswith((
         'quora.com',
         'stackoverflow.com',
         'stackexchange.com',

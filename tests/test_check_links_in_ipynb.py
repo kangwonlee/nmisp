@@ -464,6 +464,18 @@ def test_check_link__other_errors_still_fail(monkeypatch, url, status_code):
         cli.check_link_in_cell(cell, cli.get_re_markdown_simple_link(), [])
 
 
+def test_check_link__429_from_any_host_warns(monkeypatch):
+    """429 is rate limiting, not a broken link, whatever the host (offline)"""
+    monkeypatch.setattr(cli.requests, 'get', lambda *a, **k: FakeResponse(429))
+    cell = {
+        "cell_type": "markdown",
+        "metadata": {},
+        "source": "[b](http://tipstrickshowtos.blogspot.com/2012/04/how-to-render-argmax-argmin-operator-in.html)\n",
+    }
+    with pytest.warns(UserWarning, match=cli.BOT_BLOCKED_PREFIX):
+        cli.check_link_in_cell(cell, cli.get_re_markdown_simple_link(), [])
+
+
 def test_get_header__descriptive_user_agent():
     ua = cli.get_header()['User-Agent']
     assert 'nmisp' in ua
