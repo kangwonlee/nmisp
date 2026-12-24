@@ -77,7 +77,7 @@ flowchart TD
 ``` sh
 git clone https://github.com/kangwonlee/nmisp
 cd nmisp
-conda env create -n nmisp -f ./tests/environment.2023.09.yml
+conda env create -n nmisp -f ./tests/environment.2026.07.yml
 conda activate nmisp
 jupyter notebook
 ```

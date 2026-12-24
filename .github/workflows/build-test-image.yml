@@ -19,7 +19,7 @@ jobs:
       packages: write
     strategy:
       matrix:
-        variant: ['2023.09', 'nightly']
+        variant: ['2026.07', 'nightly']
       fail-fast: false
     steps:
       - uses: actions/checkout@v7
@@ -55,7 +55,7 @@ jobs:
       packages: read
     strategy:
       matrix:
-        variant: ['2023.09', 'nightly']
+        variant: ['2026.07', 'nightly']
       fail-fast: false
     container:
       image: ghcr.io/${{ github.repository_owner }}/nmisp-test:latest-${{ matrix.variant }}
