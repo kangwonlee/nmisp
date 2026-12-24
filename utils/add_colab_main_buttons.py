@@ -24,6 +24,13 @@ from typing import Dict, List, Tuple
 import bs4
 
 
+# Colab badges always open the notebook on main, whichever branch the hook
+# or CI runs on: a badge pointing at a feature branch breaks once that branch
+# is merged and deleted, and rewriting every badge on each branch push made
+# 76 unrelated notebooks show up in feature-branch diffs.
+BADGE_BRANCH = "main"
+
+
 import recursively_convert_units as rsc
 import find_in_notebook_files as nbf
 
@@ -184,7 +191,7 @@ def get_colab_link(full_path:str, github_id:str=None, repo:str=None, branch:str=
         github_id, repo = get_github_username_repo(full_path)
 
     if (branch is None):
-        branch = get_current_branch()
+        branch = BADGE_BRANCH
 
     rel_path = get_rel_path(full_path)
     rel_path_list = rel_path.split(os.sep)
@@ -201,17 +208,6 @@ def get_colab_link(full_path:str, github_id:str=None, repo:str=None, branch:str=
         )
     )
     return result
-
-
-def get_current_branch() -> str:
-    """
-    ref :
-        https://stackoverflow.com/questions/6245570/how-to-get-the-current-branch-name-in-git
-    """
-    return subprocess.check_output(
-        ("git", "branch", "--show-current"),
-        encoding="utf8",
-    ).strip()
 
 
 def get_button_img_tag() -> str:

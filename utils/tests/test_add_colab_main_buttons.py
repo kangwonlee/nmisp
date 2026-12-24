@@ -94,6 +94,14 @@ class TestAddColabMainButtons(unittest.TestCase):
         assert path_parts[1] == "github"
         assert path_parts[-1] == self.with_button_filename
 
+    def test_get_colab_link__always_main(self):
+        # whatever branch is checked out, the badge opens main
+        result = acb.get_colab_link(self.with_button_full_path)
+        path_parts = up.urlparse(result).path.split("/")
+        # "", "github", owner, repo, "blob", branch, ...
+        self.assertEqual(path_parts[4], "blob")
+        self.assertEqual(path_parts[5], "main")
+
     def test_get_colab_button_cell(self):
         result = acb.get_colab_button_cell(self.with_button_full_path)
         self.assertEqual({**result, **self.button_cell}, self.button_cell)
