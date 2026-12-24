@@ -233,7 +233,8 @@ jobs:
     # helper-package sync skipped (issue #440). Still gated behind the native
     # notebook test suites so nmisp_py only syncs when real tests pass.
     needs: [test_ipynb_linux, test_ipynb_native]
-    if: github.actor != 'dependabot[bot]'
+    # main only: a run on any other branch must not publish that branch's files
+    if: github.ref == 'refs/heads/main' && github.actor != 'dependabot[bot]'
     name: Update nmisp_py
     runs-on: ubuntu-latest
     permissions:
@@ -247,7 +248,8 @@ jobs:
       uses: actions/checkout@v7
       with:
         repository: kwlee2025cpp/nmisp_py
-        token: ${{ secrets.NMISP_PY_TOKEN }}
+        # write-enabled deploy key on kwlee2025cpp/nmisp_py only; no account token
+        ssh-key: ${{ secrets.NMISP_PY_DEPLOY_KEY }}
         path: nmisp_py_dest
 
     - name: setup python
@@ -285,14 +287,16 @@ jobs:
       with:
         script: |
           const needs = JSON.parse(process.env.NEEDS);
-          // Result values that count as a problem, per job. For update_nmisp_py,
-          // 'skipped' is also bad — that is the silent-staleness signal (#440).
+          // Result values that count as a problem, per job. For update_nmisp_py on
+          // main, 'skipped' is also bad — that is the silent-staleness signal (#440).
+          // Off main the job is skipped by design (main-only sync).
+          const onMain = context.ref === 'refs/heads/main';
           const watch = {
             test_utils:        ['failure', 'cancelled'],
             badges:            ['failure', 'cancelled'],
             test_ipynb_linux:  ['failure', 'cancelled'],
             test_ipynb_native: ['failure', 'cancelled'],
-            update_nmisp_py:   ['failure', 'cancelled', 'skipped'],
+            update_nmisp_py:   onMain ? ['failure', 'cancelled', 'skipped'] : ['failure', 'cancelled'],
           };
           const bad = Object.keys(watch)
             .filter(j => needs[j] && watch[j].includes(needs[j].result))
@@ -315,7 +319,8 @@ jobs:
             owner, repo, state: 'open', labels: LABEL, per_page: 1 })).data[0];
 
           if (bad.length === 0) {
-            if (open) {
+            // only a green main run may close an alert (a branch run does not sync)
+            if (open && onMain) {
               await github.rest.issues.createComment({ owner, repo, issue_number: open.number,
                 body: `✅ Watched jobs green again on \`${context.ref}\` (\`${sha}\`). Auto-closing.\n${runUrl}` });
               await github.rest.issues.update({ owner, repo, issue_number: open.number, state: 'closed' });
