@@ -80,9 +80,12 @@ def check_link_in_cell(cell, r, just_tested:List[str]=[]):
         if is_bot_blocked(parsed, req.status_code):
             # these hosts refuse automated clients whatever the User-Agent;
             # a 403 / 429 from them says nothing about the link, so warn instead of fail
+            # a built-in category: pytest-xdist sends warnings from its workers to the
+            # controller by class path, and the controller cannot import this module
             warnings.warn(
-                f"{parsed.netloc} answered {req.status_code} to the link checker; not checked: {url}",
-                BotBlockedWarning,
+                f"{BOT_BLOCKED_PREFIX} {parsed.netloc} answered {req.status_code}"
+                f" to the link checker; not checked: {url}",
+                UserWarning,
             )
             continue
 
@@ -90,8 +93,8 @@ def check_link_in_cell(cell, r, just_tested:List[str]=[]):
         req.raise_for_status()
 
 
-class BotBlockedWarning(UserWarning):
-    """A link on a host that blocks bots could not be checked."""
+# prefix of the UserWarning for a link on a host that blocks bots
+BOT_BLOCKED_PREFIX = "bot-blocked:"
 
 
 def is_bot_blocked(parsed, status_code:int) -> bool:

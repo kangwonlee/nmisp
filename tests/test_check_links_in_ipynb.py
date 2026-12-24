@@ -445,7 +445,7 @@ def test_check_link__bot_blocked_host_warns(monkeypatch, status_code):
         "metadata": {},
         "source": "[q](https://www.quora.com/What-is-a-good-debugger-for-C++-programming)\n",
     }
-    with pytest.warns(cli.BotBlockedWarning):
+    with pytest.warns(UserWarning, match=cli.BOT_BLOCKED_PREFIX):
         cli.check_link_in_cell(cell, cli.get_re_markdown_simple_link(), [])
 
 
