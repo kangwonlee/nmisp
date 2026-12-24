@@ -1,0 +1,49 @@
+# Anaconda Distribution 2026.07-1, Python 3.12, `defaults` channel only.
+#
+# Versions are copied, not chosen: every package that ships in the
+# distribution is pinned to the exact version in the `anaconda` 2026.07
+# metapackage (py312 build; identical on win-64, osx-arm64 and linux-64).
+# Packages the notebooks need that are NOT in the distribution
+# (tensorflow, pytorch, graphviz, python-graphviz, lxml, pytest-xdist)
+# come from the same Anaconda-built `defaults` channel, pinned to the
+# versions the solver picks together with the distribution pins.
+# Exact pins and a single vendor channel keep a newly published upstream
+# release from entering CI unnoticed.
+#
+# refs: https://www.anaconda.com/docs/getting-started/anaconda/release-notes
+#       https://repo.anaconda.com/pkgs/main/  (anaconda-2026.07-py312_*_1)
+#
+# To refresh: read the `depends` of the newer `anaconda` metapackage in
+# repodata, update the pins below, dry-run `conda create --dry-run --file`
+# for win-64, osx-arm64 and linux-64, then open a PR.
+
+name: anaconda_2026_07_python_3_12
+channels:
+- defaults
+
+dependencies:
+# in Anaconda Distribution 2026.07
+- python==3.12.13
+- ipykernel==6.31.0
+- ipywidgets==8.1.7
+- jupyter==1.1.1
+- matplotlib==3.11.0
+- nbconvert==7.17.1
+- notebook==7.5.7
+- numpy==2.4.6
+- openpyxl==3.1.5
+- pandas==3.0.3
+- pytest==9.0.3
+- requests==2.34.2
+- scikit-learn==1.9.0
+- scipy==1.18.0
+- seaborn==0.13.2
+- statsmodels==0.14.6
+- sympy==1.14.0
+# not in the distribution; from `defaults`, pinned
+- graphviz==14.1.3
+- lxml==6.1.2
+- pytest-xdist==3.8.0
+- python-graphviz==0.21
+- pytorch==2.11.0
+- tensorflow==2.21.0

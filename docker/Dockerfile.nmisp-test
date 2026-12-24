@@ -2,18 +2,18 @@
 #
 # Pre-built CI test image for nmisp.
 #
-# Two variants are produced (`:latest-2023.09`, `:latest-nightly`) by supplying
+# Two variants are produced (`:latest-2026.07`, `:latest-nightly`) by supplying
 # the `ENV_VARIANT` build arg. The image bakes the conda env declared in
 # `tests/environment.${ENV_VARIANT}.yml` so CI does not pay install cost on
 # every push.
 #
 # Build locally:
-#   docker build --build-arg ENV_VARIANT=2023.09 \
-#       -f docker/Dockerfile.nmisp-test -t nmisp-test:latest-2023.09 .
+#   docker build --build-arg ENV_VARIANT=2026.07 \
+#       -f docker/Dockerfile.nmisp-test -t nmisp-test:latest-2026.07 .
 #   docker build --build-arg ENV_VARIANT=nightly \
 #       -f docker/Dockerfile.nmisp-test -t nmisp-test:latest-nightly .
 
-ARG ENV_VARIANT=2023.09
+ARG ENV_VARIANT=2026.07
 FROM condaforge/miniforge3:latest
 ARG ENV_VARIANT
 
@@ -25,7 +25,12 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/*
 
 COPY tests/environment.${ENV_VARIANT}.yml /tmp/env.yml
-RUN conda env create -n test-environment -f /tmp/env.yml \
+# miniforge's own config lists conda-forge; use only the channels the env
+# file declares, so a `defaults`-only env cannot pick up community builds
+RUN conda config --system --remove-key channels || true \
+    && conda config --system --add channels defaults \
+    && conda config --system --set channel_priority strict \
+    && conda env create -n test-environment -f /tmp/env.yml \
     && conda clean -afy \
     && rm /tmp/env.yml
 

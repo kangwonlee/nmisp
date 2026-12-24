@@ -15,7 +15,7 @@ jobs:
     outputs:
       images: ${{ steps.filter.outputs.images }}
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - uses: dorny/paths-filter@v4
         id: filter
         with:
@@ -41,7 +41,7 @@ jobs:
     steps:
     - name: checkout
       id: checkout
-      uses: actions/checkout@v6
+      uses: actions/checkout@v7
 
     - name: Install uv
       uses: astral-sh/setup-uv@v7
@@ -82,7 +82,7 @@ jobs:
     steps:
     - name: checkout
       id: checkout
-      uses: actions/checkout@v6
+      uses: actions/checkout@v7
 
     - name: Install uv
       uses: astral-sh/setup-uv@v7
@@ -118,11 +118,11 @@ jobs:
         password: ${{ secrets.GITHUB_TOKEN }}
     strategy:
       matrix:
-        anaconda: ["2023.09", "nightly"]
+        anaconda: ["2026.07", "nightly"]
       fail-fast: false
     timeout-minutes: 30
     steps:
-    - uses: actions/checkout@v6
+    - uses: actions/checkout@v7
 
     - name: pytest
       env:
@@ -138,16 +138,17 @@ jobs:
     strategy:
       matrix:
         os: [windows-latest, macOS-latest]
-        anaconda: ["2023.09", "nightly"]
+        anaconda: ["2026.07", "nightly"]
       fail-fast: false
     timeout-minutes: 30
     steps:
-    - uses: actions/checkout@v6
+    - uses: actions/checkout@v7
 
     - name: Cache conda packages
-      uses: actions/cache@v5
+      uses: actions/cache@v6
       env:
-        CACHE_NUMBER: 0
+        # bumped 2026-12 to drop a possibly stale Windows pkgs cache (graphviz dot crash)
+        CACHE_NUMBER: 1
       with:
         path: ~/conda_pkgs_dir
         key: ${{ runner.os }}-conda-${{ env.CACHE_NUMBER }}-${{ hashFiles(format('tests/environment.{0}.yml', matrix.anaconda)) }}
@@ -159,6 +160,18 @@ jobs:
         activate-environment: test-environment
         environment-file: ./tests/environment.${{ matrix.anaconda }}.yml
         use-only-tar-bz2: true
+
+    - name: diagnose graphviz (Windows, read-only)
+      if: runner.os == 'Windows'
+      continue-on-error: true
+      shell: bash -el {0}
+      run: |
+        conda activate test-environment
+        where dot || true
+        dot -V || true
+        dot -v < /dev/null || true        # loads plugins, prints config
+        conda list "graphviz|pango|cairo|harfbuzz|fontconfig|glib" || true
+        echo 'digraph{a->b}' | dot -Tsvg > /dev/null; echo "dot -Tsvg exit=$?"
 
     - name: pytest
       env:
@@ -173,15 +186,17 @@ jobs:
   test_ipynb_colab:
     needs: badges
     name: test ipynb on Google Colab
-    runs-on: ubuntu-latest
+    # pinned runner image so the Python toolcache stays predictable
+    runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
-    - uses: actions/checkout@v6
+    - uses: actions/checkout@v7
 
     - name: setup python
-      uses: actions/setup-python@v6
+      uses: actions/setup-python@v7
       with:
-        python-version: '3.12.12'
+        # Colab runtime moved to Python 3.13 (cp313 torch wheels, 2026-12-24)
+        python-version: '3.13'
 
     - name: Install uv
       uses: astral-sh/setup-uv@v7
@@ -189,7 +204,7 @@ jobs:
         version: "latest"
         enable-cache: true
         cache-suffix: "uv"
-        cache-dependency-glob: "tests/requirements.colab.2026.02.txt"
+        cache-dependency-glob: "tests/requirements.colab.2026.12.txt"
 
     - name: Create venv
       run: uv venv my_env
@@ -198,7 +213,9 @@ jobs:
       id: setup
       run: |
         source my_env/bin/activate
-        uv pip install -r ./tests/requirements.colab.2026.02.txt
+        uv pip install -r ./tests/requirements.colab.2026.12.txt
+        # CPU build from PyTorch's own index, as on Colab; PyPI's torch is the CUDA build
+        uv pip install --index-url https://download.pytorch.org/whl/cpu torch==2.14.1
 
     - name: list packages
       id: list_pakcages
@@ -219,7 +236,8 @@ jobs:
     # helper-package sync skipped (issue #440). Still gated behind the native
     # notebook test suites so nmisp_py only syncs when real tests pass.
     needs: [test_ipynb_linux, test_ipynb_native]
-    if: github.actor != 'dependabot[bot]'
+    # main only: a run on any other branch must not publish that branch's files
+    if: github.ref == 'refs/heads/main' && github.actor != 'dependabot[bot]'
     name: Update nmisp_py
     runs-on: ubuntu-latest
     permissions:
@@ -227,17 +245,18 @@ jobs:
     timeout-minutes: 5
     steps:
     - name: checkout nmisp
-      uses: actions/checkout@v6
+      uses: actions/checkout@v7
 
     - name: checkout nmisp_py
-      uses: actions/checkout@v6
+      uses: actions/checkout@v7
       with:
         repository: kwlee2025cpp/nmisp_py
-        token: ${{ secrets.NMISP_PY_TOKEN }}
+        # write-enabled deploy key on kwlee2025cpp/nmisp_py only; no account token
+        ssh-key: ${{ secrets.NMISP_PY_DEPLOY_KEY }}
         path: nmisp_py_dest
 
     - name: setup python
-      uses: actions/setup-python@v6
+      uses: actions/setup-python@v7
       with:
         python-version: '3.12'
 
@@ -265,20 +284,22 @@ jobs:
       issues: write
     steps:
     - name: Alert on failed or skipped key jobs
-      uses: actions/github-script@v7
+      uses: actions/github-script@v9
       env:
         NEEDS: ${{ toJSON(needs) }}
       with:
         script: |
           const needs = JSON.parse(process.env.NEEDS);
-          // Result values that count as a problem, per job. For update_nmisp_py,
-          // 'skipped' is also bad — that is the silent-staleness signal (#440).
+          // Result values that count as a problem, per job. For update_nmisp_py on
+          // main, 'skipped' is also bad — that is the silent-staleness signal (#440).
+          // Off main the job is skipped by design (main-only sync).
+          const onMain = context.ref === 'refs/heads/main';
           const watch = {
             test_utils:        ['failure', 'cancelled'],
             badges:            ['failure', 'cancelled'],
             test_ipynb_linux:  ['failure', 'cancelled'],
             test_ipynb_native: ['failure', 'cancelled'],
-            update_nmisp_py:   ['failure', 'cancelled', 'skipped'],
+            update_nmisp_py:   onMain ? ['failure', 'cancelled', 'skipped'] : ['failure', 'cancelled'],
           };
           const bad = Object.keys(watch)
             .filter(j => needs[j] && watch[j].includes(needs[j].result))
@@ -301,7 +322,8 @@ jobs:
             owner, repo, state: 'open', labels: LABEL, per_page: 1 })).data[0];
 
           if (bad.length === 0) {
-            if (open) {
+            // only a green main run may close an alert (a branch run does not sync)
+            if (open && onMain) {
               await github.rest.issues.createComment({ owner, repo, issue_number: open.number,
                 body: `✅ Watched jobs green again on \`${context.ref}\` (\`${sha}\`). Auto-closing.\n${runUrl}` });
               await github.rest.issues.update({ owner, repo, issue_number: open.number, state: 'closed' });

@@ -4,6 +4,7 @@ import pathlib
 import re
 import urllib.parse as up
 import urllib.request as ur
+import warnings
 from typing import Dict, List
 
 import nbformat
@@ -53,16 +54,22 @@ def check_link_in_cell(cell, r, just_tested:List[str]=[]):
 
         parsed = up.urlparse(url)
 
-        if needs_header(parsed):
-            header = get_header()
-        elif (
+        if not is_checkable_url(parsed):
+            # anchors (#sec), relative paths (other.ipynb) and scheme-less links
+            # are not web URLs; requests would raise MissingSchema on them
+            continue
+
+        if (
             (os.environ.get('CI', 'false').lower() == 'true') and
             parsed.netloc.endswith('github.com')
         ):
             # GitHub links can be rate-limited for unauthenticated requests from CI runners
             continue
+
+        if needs_browser_header(parsed):
+            header = get_browser_header()
         else:
-            header = None
+            header = get_header()
 
         req = requests.get(
             url,
@@ -70,19 +77,57 @@ def check_link_in_cell(cell, r, just_tested:List[str]=[]):
             headers=header,
             allow_redirects=True,
         )
+        if is_bot_blocked(parsed, req.status_code):
+            # these hosts refuse automated clients whatever the User-Agent;
+            # a 403 / 429 from them says nothing about the link, so warn instead of fail
+            warnings.warn(
+                f"{parsed.netloc} answered {req.status_code} to the link checker; not checked: {url}",
+                BotBlockedWarning,
+            )
+            continue
+
         # https://2.python-requests.org/en/master/user/quickstart/#response-status-codes
         req.raise_for_status()
 
 
-def needs_header(parsed):
-    return (
-        parsed.netloc.endswith('wikimedia.org')
-        or parsed.netloc.endswith('medium.com')
-        or parsed.netloc.endswith('stackoverflow.com')
-        or parsed.netloc.endswith('askubuntu.com')
-        or parsed.netloc.endswith('stackexchange.com')
-        or parsed.netloc.endswith('towardsdatascience.com')
-    )
+class BotBlockedWarning(UserWarning):
+    """A link on a host that blocks bots could not be checked."""
+
+
+def is_bot_blocked(parsed, status_code:int) -> bool:
+    """
+    403 / 429 from a host known to block automated clients.
+    Any other status (404, 5xx) from those hosts still fails.
+    """
+    return (status_code in (403, 429)) and parsed.netloc.endswith((
+        'quora.com',
+        'stackoverflow.com',
+        'stackexchange.com',
+        'askubuntu.com',
+        'realpython.com',
+        'towardsdatascience.com',
+        'medium.com',
+    ))
+
+
+def needs_browser_header(parsed) -> bool:
+    # hosts that previously got a browser User-Agent; kept as before (minus Wikimedia,
+    # which asks for a descriptive one). Some of them still 403 bots regardless.
+    return parsed.netloc.endswith((
+        'medium.com',
+        'stackoverflow.com',
+        'askubuntu.com',
+        'stackexchange.com',
+        'towardsdatascience.com',
+        'hanbit.co.kr',  # 403 to non-browser agents (2026-12)
+    ))
+
+
+def is_checkable_url(parsed) -> bool:
+    """
+    Only absolute http(s) URLs are fetched.
+    """
+    return parsed.scheme.lower() in ('http', 'https') and bool(parsed.netloc)
 
 
 def check_links_in_ipynb(ipynb_file_path:pathlib.Path):
@@ -121,6 +166,20 @@ def check_links_in_ipynb_cells_list(cells_list):
 
 @functools.lru_cache()
 def get_header() -> Dict[str, str]:
+    # A descriptive User-Agent with a contact URL, per the Wikimedia User-Agent policy
+    # https://meta.wikimedia.org/wiki/User-Agent_policy
+    # Generic (python-requests/x) and spoofed browser agents get 403 / 429 from Wikimedia.
+    return {
+        "User-Agent": (
+            "nmisp-link-checker/1.0 "
+            "(+https://github.com/kangwonlee/nmisp) "
+            f"python-requests/{requests.__version__}"
+        )
+    }
+
+
+@functools.lru_cache()
+def get_browser_header() -> Dict[str, str]:
     # How to use Python requests to fake a browser visit a.k.a and generate User Agent,
     # https://stackoverflow.com/a/27652558
     return {

@@ -407,6 +407,71 @@ def test_check_link__fail(fail_cell):
         cli.check_link_in_cell(fail_cell, r)
 
 
+def test_check_link__skips_non_web_links(monkeypatch):
+    """anchors, relative paths and scheme-less links must not be fetched (offline)"""
+    def no_fetch(*args, **kwargs):
+        raise AssertionError(f"unexpected fetch {args} {kwargs}")
+
+    monkeypatch.setattr(cli.requests, 'get', no_fetch)
+    cell = {
+        "cell_type": "markdown",
+        "metadata": {},
+        "source": (
+            "[a](#about-lebesgue)\n"
+            "[b](030_Classification_Optimization.ipynb)\n"
+            "[c](../README.md)\n"
+            "[d](www.example.com/page)\n"
+            "[e](mailto:someone@example.com)\n"
+        ),
+    }
+    cli.check_link_in_cell(cell, cli.get_re_markdown_simple_link(), [])
+
+
+class FakeResponse:
+    def __init__(self, status_code:int):
+        self.status_code = status_code
+
+    def raise_for_status(self):
+        if self.status_code >= 400:
+            raise requests.exceptions.HTTPError(f"{self.status_code}")
+
+
+@pytest.mark.parametrize("status_code", (403, 429))
+def test_check_link__bot_blocked_host_warns(monkeypatch, status_code):
+    """403 / 429 from a bot-blocking host is a warning, not a failure (offline)"""
+    monkeypatch.setattr(cli.requests, 'get', lambda *a, **k: FakeResponse(status_code))
+    cell = {
+        "cell_type": "markdown",
+        "metadata": {},
+        "source": "[q](https://www.quora.com/What-is-a-good-debugger-for-C++-programming)\n",
+    }
+    with pytest.warns(cli.BotBlockedWarning):
+        cli.check_link_in_cell(cell, cli.get_re_markdown_simple_link(), [])
+
+
+@pytest.mark.parametrize(
+    "url, status_code",
+    (
+        ("https://stackoverflow.com/questions/0/no-such-question", 404),
+        ("https://www.example.com/blocked", 403),
+    ),
+)
+def test_check_link__other_errors_still_fail(monkeypatch, url, status_code):
+    """404 from a bot-blocking host, or 403 from any other host, still fails (offline)"""
+    monkeypatch.setattr(cli.requests, 'get', lambda *a, **k: FakeResponse(status_code))
+    cell = {"cell_type": "markdown", "metadata": {}, "source": f"[x]({url})\n"}
+    with pytest.raises(requests.exceptions.HTTPError):
+        cli.check_link_in_cell(cell, cli.get_re_markdown_simple_link(), [])
+
+
+def test_get_header__descriptive_user_agent():
+    ua = cli.get_header()['User-Agent']
+    assert 'nmisp' in ua
+    assert 'https://github.com/kangwonlee/nmisp' in ua
+    assert '@' not in ua
+    assert 'Mozilla' not in ua
+
+
 # https://docs.pytest.org/en/latest/example/parametrize.html
 @pytest.mark.parametrize(
     "filename", ipynb_list.get_filename_tuple(
