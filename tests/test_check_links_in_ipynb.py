@@ -445,7 +445,7 @@ def test_check_link__bot_blocked_host_warns(monkeypatch, status_code):
         "metadata": {},
         "source": "[q](https://www.quora.com/What-is-a-good-debugger-for-C++-programming)\n",
     }
-    with pytest.warns(cli.BotBlockedWarning):
+    with pytest.warns(UserWarning, match=cli.BOT_BLOCKED_PREFIX):
         cli.check_link_in_cell(cell, cli.get_re_markdown_simple_link(), [])
 
 
@@ -461,6 +461,18 @@ def test_check_link__other_errors_still_fail(monkeypatch, url, status_code):
     monkeypatch.setattr(cli.requests, 'get', lambda *a, **k: FakeResponse(status_code))
     cell = {"cell_type": "markdown", "metadata": {}, "source": f"[x]({url})\n"}
     with pytest.raises(requests.exceptions.HTTPError):
+        cli.check_link_in_cell(cell, cli.get_re_markdown_simple_link(), [])
+
+
+def test_check_link__429_from_any_host_warns(monkeypatch):
+    """429 is rate limiting, not a broken link, whatever the host (offline)"""
+    monkeypatch.setattr(cli.requests, 'get', lambda *a, **k: FakeResponse(429))
+    cell = {
+        "cell_type": "markdown",
+        "metadata": {},
+        "source": "[b](http://tipstrickshowtos.blogspot.com/2012/04/how-to-render-argmax-argmin-operator-in.html)\n",
+    }
+    with pytest.warns(UserWarning, match=cli.BOT_BLOCKED_PREFIX):
         cli.check_link_in_cell(cell, cli.get_re_markdown_simple_link(), [])
 
 
