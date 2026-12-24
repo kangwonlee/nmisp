@@ -147,7 +147,8 @@ jobs:
     - name: Cache conda packages
       uses: actions/cache@v6
       env:
-        CACHE_NUMBER: 0
+        # bumped 2026-12 to drop a possibly stale Windows pkgs cache (graphviz dot crash)
+        CACHE_NUMBER: 1
       with:
         path: ~/conda_pkgs_dir
         key: ${{ runner.os }}-conda-${{ env.CACHE_NUMBER }}-${{ hashFiles(format('tests/environment.{0}.yml', matrix.anaconda)) }}
@@ -159,6 +160,18 @@ jobs:
         activate-environment: test-environment
         environment-file: ./tests/environment.${{ matrix.anaconda }}.yml
         use-only-tar-bz2: true
+
+    - name: diagnose graphviz (Windows, read-only)
+      if: runner.os == 'Windows'
+      continue-on-error: true
+      shell: bash -el {0}
+      run: |
+        conda activate test-environment
+        where dot || true
+        dot -V || true
+        dot -v < /dev/null || true        # loads plugins, prints config
+        conda list "graphviz|pango|cairo|harfbuzz|fontconfig|glib" || true
+        echo 'digraph{a->b}' | dot -Tsvg > /dev/null; echo "dot -Tsvg exit=$?"
 
     - name: pytest
       env:
