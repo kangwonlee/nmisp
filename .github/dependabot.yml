@@ -20,6 +20,12 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 10
+    # requirements.colab.YYYY.MM.txt is a frozen snapshot of what Google
+    # Colab ships; bumping it would test against versions Colab does not
+    # have. Refresh it by hand from a Colab `pip freeze` instead.
+    exclude-paths:
+      - "requirements.colab.*.txt"
+      - "tests/requirements.colab.*.txt"
     groups:
       jupyter:
         patterns:
