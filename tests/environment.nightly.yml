@@ -12,6 +12,9 @@ dependencies:
 - lxml>=4.9.1
 - matplotlib>=3.5.2
 - html5lib >= 1.1
+# ipykernel 7.0-7.3 can lose a request to run a cell and then wait forever
+# (https://github.com/ipython/ipykernel/issues/1554, fixed in 7.4.0)
+- ipykernel<7|>=7.4.0
 - notebook >= 6.4.8
 - numpy>=1.21.5
 - openpyxl>=3.0.10
