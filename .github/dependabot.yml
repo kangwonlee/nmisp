@@ -22,6 +22,10 @@ updates:
     # entry with nothing left to update fails with "No files found in /tests".
     exclude-paths:
       - "tests/requirements.colab.*.txt"
+    # requirements.txt lists oldest supported versions (">="), not pins. The
+    # default strategy raises them to the latest release, above what Colab ships.
+    # This one opens a PR only when a release falls outside the stated range.
+    versioning-strategy: increase-if-necessary
 
   - package-ecosystem: pip
     directory: /utils
