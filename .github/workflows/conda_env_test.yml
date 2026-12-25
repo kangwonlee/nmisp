@@ -72,6 +72,13 @@ jobs:
         source my_env/bin/activate
         python -m pytest -n auto ./utils/tests/
 
+    - name: no invalid escape sequences in .py files
+      run: |
+        source my_env/bin/activate
+        # SyntaxWarning today, SyntaxError in a future Python
+        git ls-files -z '*.py' | xargs -0 python -W error::SyntaxWarning -c \
+          "import sys; [compile(open(f, encoding='utf-8').read(), f, 'exec') for f in sys.argv[1:]]"
+
   badges:
     name: Add Google Colab Badges
     needs: test_utils
