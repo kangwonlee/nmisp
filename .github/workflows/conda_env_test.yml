@@ -236,8 +236,16 @@ jobs:
     # helper-package sync skipped (issue #440). Still gated behind the native
     # notebook test suites so nmisp_py only syncs when real tests pass.
     needs: [test_ipynb_linux, test_ipynb_native]
-    # main only: a run on any other branch must not publish that branch's files
-    if: github.ref == 'refs/heads/main' && github.actor != 'dependabot[bot]'
+    # main only: a run on any other branch must not publish that branch's files.
+    # always() + explicit success checks: without them a SKIPPED build-images
+    # (no env/Dockerfile change) propagates through test_ipynb_linux and
+    # silently skips this job even when both test jobs passed (issue #490).
+    if: >-
+      always()
+      && needs.test_ipynb_linux.result == 'success'
+      && needs.test_ipynb_native.result == 'success'
+      && github.ref == 'refs/heads/main'
+      && github.actor != 'dependabot[bot]'
     name: Update nmisp_py
     runs-on: ubuntu-latest
     permissions:
