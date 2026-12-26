@@ -52,7 +52,7 @@ jobs:
         cache-dependency-glob: "utils/requirements.txt"
 
     - name: Create venv
-      run: uv venv my_env
+      run: uv venv --python 3.13 my_env
 
     - name: setup environment
       id: setup
@@ -214,7 +214,7 @@ jobs:
         cache-dependency-glob: "tests/requirements.colab.2026.12.txt"
 
     - name: Create venv
-      run: uv venv my_env
+      run: uv venv --python 3.13 my_env
 
     - name: setup environment
       id: setup
