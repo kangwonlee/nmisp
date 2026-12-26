@@ -14,7 +14,7 @@ Cython==3.0.12
 graphviz==0.21
 html5lib==1.1
 ipykernel==6.17.1
-ipython==7.34.0
+ipython==8.10.0
 ipywidgets==7.7.1
 jupyter-console==6.6.3
 jupyter_client==7.4.9
