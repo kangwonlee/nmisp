@@ -2,6 +2,7 @@ import copy
 import json
 import pathlib
 import sys
+import warnings
 from typing import Any, Dict, List
 
 import nbformat
@@ -116,6 +117,47 @@ def test_remove_cell_id_from_nodes(
     modified = nb.remove_cell_id_from_nodes()
     assert modified  # Check if any IDs were removed
     assert not any("id" in cell or "id" in cell.get("metadata", {}) for cell in nb.nb_node.cells)
+
+
+@pytest.mark.parametrize(
+    "minor, b_has_id, expected_minor, expected_modified",
+    [
+        (5, True, 4, True),
+        (5, False, 4, True),
+        (4, False, 4, False),
+        (2, False, 2, False),
+    ],
+)
+def test_remove_cell_id_from_nodes__format_matches(
+        base_notebook_data:NOTEBOOK, tmp_path:pathlib.Path,
+        minor:int, b_has_id:bool, expected_minor:int, expected_modified:bool):
+    """Without cell IDs, the notebook must not claim format 4.5, which needs them."""
+    nb_data = {
+        **copy.deepcopy(base_notebook_data),
+        "metadata": {}, "nbformat": 4, "nbformat_minor": minor,
+    }
+    if b_has_id:
+        for i, cell in enumerate(nb_data["cells"]):
+            cell["id"] = f"cell-{i}"
+
+    ipynb_file = tmp_path / "format.ipynb"
+    ipynb_file.write_text(json.dumps(nb_data), encoding="utf-8")
+    nb = fnf.NotebookFile(ipynb_file)
+
+    # function under test
+    assert nb.remove_cell_id_from_nodes() == expected_modified
+
+    new_file = tmp_path / "new.ipynb"
+    nb.write(new_file)
+    written = json.loads(new_file.read_text(encoding="utf-8"))
+
+    assert written["nbformat_minor"] == expected_minor
+    assert not any("id" in cell for cell in written["cells"])
+
+    # a missing ID is only a warning in nbformat today: make it an error here
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        nbformat.validate(written)
 
 
 @pytest.fixture
