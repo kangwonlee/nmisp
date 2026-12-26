@@ -238,10 +238,10 @@ jobs:
         python -m pytest -n auto -k 'not (links or update_nmisp_py)' ./tests
 
   update_nmisp_py:
-    # Decoupled from test_ipynb_colab: that job is chronically red due to the
-    # 030 TF+PyTorch dead-kernel notebook, which was silently keeping the
-    # helper-package sync skipped (issue #440). Still gated behind the native
-    # notebook test suites so nmisp_py only syncs when real tests pass.
+    # Decoupled from test_ipynb_colab: while that job was red for months, it
+    # silently kept the helper-package sync skipped (issue #440). Still gated
+    # behind the Linux and native notebook tests, so nmisp_py only syncs when
+    # real tests pass. notify-on-failure reports a red Colab job instead.
     needs: [test_ipynb_linux, test_ipynb_native]
     # main only: a run on any other branch must not publish that branch's files.
     # always() + explicit success checks: without them a SKIPPED build-images
@@ -289,9 +289,8 @@ jobs:
     # case where update_nmisp_py silently 'skipped' for a long time with no red
     # signal. Opens/updates one 'ci-alert' issue when a watched job FAILS, or
     # when update_nmisp_py is SKIPPED, and auto-closes it once the watched jobs
-    # pass. test_ipynb_colab is intentionally NOT watched (chronically red 030
-    # dead-kernel) to avoid alerting on every run.
-    needs: [test_utils, badges, test_ipynb_linux, test_ipynb_native, update_nmisp_py]
+    # pass. test_ipynb_colab is watched too, since its repair in 2026-12.
+    needs: [test_utils, badges, test_ipynb_linux, test_ipynb_native, test_ipynb_colab, update_nmisp_py]
     if: always() && github.event_name != 'fork' && github.actor != 'dependabot[bot]'
     name: Notify on CI failure
     runs-on: ubuntu-latest
@@ -314,6 +313,7 @@ jobs:
             badges:            ['failure', 'cancelled'],
             test_ipynb_linux:  ['failure', 'cancelled'],
             test_ipynb_native: ['failure', 'cancelled'],
+            test_ipynb_colab:  ['failure', 'cancelled'],
             update_nmisp_py:   onMain ? ['failure', 'cancelled', 'skipped'] : ['failure', 'cancelled'],
           };
           const bad = Object.keys(watch)
@@ -354,7 +354,7 @@ jobs:
             '',
             `Run: ${runUrl}`,
             '',
-            '_test_ipynb_colab is not watched (chronically red — 030 dead-kernel). This issue auto-closes when the watched jobs pass._',
+            '_This issue auto-closes when the watched jobs pass on main._',
           ].join('\n');
 
           if (open) {
