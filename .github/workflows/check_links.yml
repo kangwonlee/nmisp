@@ -85,7 +85,7 @@ jobs:
             '',
             `Run: ${runUrl}`,
             '',
-            'The "check links" step in the log names each link that failed.',
+            'The log of the failed step shows whether a link is broken or the check itself crashed.',
             '',
             '_This issue closes by itself when the link check passes on main._',
           ].join('\n');
