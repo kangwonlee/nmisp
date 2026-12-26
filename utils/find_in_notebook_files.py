@@ -98,7 +98,24 @@ class NotebookFile:
             b_write_list.append(self.remove_id_from_a_cell(cell))
             b_write_list.append(self.remove_colab_from_a_cell(cell))
 
+        b_write_list.append(self.lower_format_to_one_without_ids())
+
         return any(b_write_list)
+
+    def lower_format_to_one_without_ids(self) -> bool:
+        """Mark a format 4.5+ notebook as 4.4, the last one without cell IDs.
+
+        Format 4.5 requires an ID in every cell. Without this, a notebook whose
+        IDs were removed is invalid: nbformat warns now and will fail later.
+        """
+        if (
+            self.nb_node.get("nbformat") == 4
+            and self.nb_node.get("nbformat_minor", 0) >= 5
+        ):
+            self.nb_node["nbformat_minor"] = 4
+            return True
+
+        return False
 
     def remove_colab_from_a_cell(self, cell:CELL) -> bool:
         """Remove colab from a single code cell."""
