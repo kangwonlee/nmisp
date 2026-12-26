@@ -114,6 +114,7 @@ def is_bot_blocked(parsed, status_code:int) -> bool:
         'realpython.com',
         'towardsdatascience.com',
         'medium.com',
+        'www.anaconda.com',  # Cloudflare blocks some networks, even a real browser (2026-12)
     ))
 
 
