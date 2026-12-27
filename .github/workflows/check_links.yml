@@ -43,3 +43,64 @@ jobs:
       run: |
         source my_env/bin/activate
         python -m pytest -n auto ./tests/test_check_links_in_ipynb.py
+
+  notify-on-failure:
+    # The scheduled check failed every month from April to November 2026 and
+    # nobody noticed. Opens/updates one 'link-check-alert' issue when the check
+    # does not succeed on main, and closes it once the check passes there.
+    # Not 'ci-alert': a green CI run on main closes issues with that label.
+    needs: [test_links_utils]
+    if: always() && github.ref == 'refs/heads/main'
+    name: Notify on link check failure
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+    - name: Open, update or close the alert issue
+      uses: actions/github-script@v9
+      env:
+        RESULT: ${{ needs.test_links_utils.result }}
+      with:
+        script: |
+          const result = process.env.RESULT;
+          const { owner, repo } = context.repo;
+          const LABEL = 'link-check-alert';
+          const runUrl = `${context.serverUrl}/${owner}/${repo}/actions/runs/${context.runId}`;
+
+          const open = (await github.rest.issues.listForRepo({
+            owner, repo, state: 'open', labels: LABEL, per_page: 1 })).data[0];
+
+          if (result === 'success') {
+            if (open) {
+              await github.rest.issues.createComment({ owner, repo, issue_number: open.number,
+                body: `✅ The link check passed on main. Auto-closing.\n${runUrl}` });
+              await github.rest.issues.update({ owner, repo, issue_number: open.number, state: 'closed' });
+            }
+            return;
+          }
+
+          const body = [
+            `🔴 The link check ended with \`${result}\` on main.`,
+            '',
+            `Run: ${runUrl}`,
+            '',
+            'The log of the failed step shows whether a link is broken or the check itself crashed.',
+            '',
+            '_This issue closes by itself when the link check passes on main._',
+          ].join('\n');
+
+          if (open) {
+            await github.rest.issues.createComment({ owner, repo, issue_number: open.number, body });
+            return;
+          }
+
+          // ensure the label exists (idempotent)
+          try {
+            await github.rest.issues.getLabel({ owner, repo, name: LABEL });
+          } catch {
+            await github.rest.issues.createLabel({ owner, repo, name: LABEL,
+              color: 'd73a4a', description: 'The monthly link check failed' }).catch(() => {});
+          }
+          await github.rest.issues.create({ owner, repo,
+            title: '🔴 Link check failed on main', labels: [LABEL], body });
