@@ -118,6 +118,11 @@ ENV/
 
 20_probability/*.csv
 20_probability/*.xls
+20_probability/*.xlsx
+
+# Files that lesson notebooks write when they run
+00_introduction/hello.c
+00_introduction/hello.txt
 
 .DS_Store
 account_module_user.dSYM
@@ -128,7 +133,13 @@ a.out
 
 # Backup / scratch notebooks
 *.bak.ipynb
-Untitled.ipynb
+Untitled*.ipynb
+
+# Executed copies made by jupyter nbconvert
+*.nbconvert.ipynb
+
+# Saved package lists
+pip_list*.txt
 
 # CLAUDE.md and improvements (local working docs)
 CLAUDE.md
