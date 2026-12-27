@@ -9,24 +9,10 @@ updates:
       actions:
         patterns: ["*"]
 
-  - package-ecosystem: pip
-    directory: /
-    schedule:
-      interval: weekly
-    open-pull-requests-limit: 5
-    # "/" also scans subfolders, tests/ included, so the exclusion belongs here.
-    # tests/requirements.colab.YYYY.MM.txt is a frozen snapshot of what Google
-    # Colab ships; bumping it would test against versions Colab does not have.
-    # Refresh it by hand from a Colab `pip freeze` instead.
-    # No separate /tests entry: the snapshot is the only pip file there, and an
-    # entry with nothing left to update fails with "No files found in /tests".
-    exclude-paths:
-      - "tests/requirements.colab.*.txt"
-    # requirements.txt lists oldest supported versions (">="), not pins. The
-    # default strategy raises them to the latest release, above what Colab ships.
-    # This one opens a PR only when a release falls outside the stated range.
-    versioning-strategy: increase-if-necessary
-
+  # No pip entry for "/" or "/tests": the only pip file there is
+  # tests/requirements.colab.YYYY.MM.txt, a frozen snapshot of what Google Colab
+  # ships. Bumping it would test against versions Colab does not have.
+  # Refresh it by hand from a Colab `pip freeze` instead.
   - package-ecosystem: pip
     directory: /utils
     schedule:
