@@ -2,16 +2,16 @@
 #
 # Pre-built CI test image for nmisp.
 #
-# Two variants are produced (`:latest-2026.07`, `:latest-nightly`) by supplying
+# Two variants are produced (`:2026.07`, `:latest`) by supplying
 # the `ENV_VARIANT` build arg. The image bakes the conda env declared in
 # `tests/environment.${ENV_VARIANT}.yml` so CI does not pay install cost on
 # every push.
 #
 # Build locally:
 #   docker build --build-arg ENV_VARIANT=2026.07 \
-#       -f docker/Dockerfile.nmisp-test -t nmisp-test:latest-2026.07 .
-#   docker build --build-arg ENV_VARIANT=nightly \
-#       -f docker/Dockerfile.nmisp-test -t nmisp-test:latest-nightly .
+#       -f docker/Dockerfile.nmisp-test -t nmisp-test:2026.07 .
+#   docker build --build-arg ENV_VARIANT=latest \
+#       -f docker/Dockerfile.nmisp-test -t nmisp-test:latest .
 
 ARG ENV_VARIANT=2026.07
 # Pinned by tag and digest so a rebuild gets the same base; Dependabot's docker

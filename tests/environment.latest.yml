@@ -1,3 +1,6 @@
+# The newest packages the solver finds, to see upcoming breakage early.
+# CI installs it fresh on Windows and macOS; its Linux image is rebuilt monthly.
+#
 # ref : Francesco Mosconi, Travis + Anaconda + Jupyter, https://github.com/ghego/travis_anaconda_jupyter
 #       https://docs/anaconda.com/anaconda/packages/py3.7_win-64/
 

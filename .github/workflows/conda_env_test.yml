@@ -29,7 +29,9 @@ jobs:
   build-images:
     name: Build test images
     needs: detect-changes
-    if: needs.detect-changes.outputs.images == 'true'
+    # Also in the monthly run, so `latest` on Linux gets new packages and is
+    # tested right away; without a rebuild it stays at its last build.
+    if: needs.detect-changes.outputs.images == 'true' || github.event_name == 'schedule'
     permissions:
       contents: read
       packages: write
@@ -120,13 +122,13 @@ jobs:
       contents: read
       packages: read
     container:
-      image: ghcr.io/${{ github.repository_owner }}/nmisp-test:latest-${{ matrix.anaconda }}
+      image: ghcr.io/${{ github.repository_owner }}/nmisp-test:${{ matrix.anaconda }}
       credentials:
         username: ${{ github.actor }}
         password: ${{ secrets.GITHUB_TOKEN }}
     strategy:
       matrix:
-        anaconda: ["2026.07", "nightly"]
+        anaconda: ["2026.07", "latest"]
       fail-fast: false
     timeout-minutes: 30
     steps:
@@ -146,7 +148,7 @@ jobs:
     strategy:
       matrix:
         os: [windows-latest, macOS-latest]
-        anaconda: ["2026.07", "nightly"]
+        anaconda: ["2026.07", "latest"]
       fail-fast: false
     timeout-minutes: 30
     steps:
