@@ -2,7 +2,8 @@ name: Check links
 
 on:
   schedule:
-    - cron: '45 01 30 * *'
+    # day 28: February has no day 30, so that month was skipped
+    - cron: '45 01 28 * *'
   workflow_dispatch:
 
 jobs:
