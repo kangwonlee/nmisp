@@ -242,6 +242,11 @@ cpp_test_cases = [
 
 
 @pytest.mark.skipif(sys.platform.startswith("win"), reason="POSIX only for now")
+@pytest.mark.skipif(
+    not gcpp.has_gpp() and "CI" not in os.environ,
+    # in CI a missing compiler is a broken image, so let the test fail there
+    reason="g++ not installed",
+)
 def test_get_build_command_in_last_line():
     created_files = []
     for cpp_ipynb_md_cell, expected in cpp_test_cases:
