@@ -2,6 +2,7 @@ import functools
 import os
 import pathlib
 import re
+import time
 import urllib.parse as up
 import urllib.request as ur
 import warnings
@@ -71,12 +72,7 @@ def check_link_in_cell(cell, r, just_tested:List[str]=[]):
         else:
             header = get_header()
 
-        req = requests.get(
-            url,
-            timeout=60,
-            headers=header,
-            allow_redirects=True,
-        )
+        req = get_with_retries(url, header)
         if is_bot_blocked(parsed, req.status_code):
             # these hosts refuse automated clients whatever the User-Agent;
             # a 403 / 429 from them says nothing about the link, so warn instead of fail
@@ -91,6 +87,42 @@ def check_link_in_cell(cell, r, just_tested:List[str]=[]):
 
         # https://2.python-requests.org/en/master/user/quickstart/#response-status-codes
         req.raise_for_status()
+
+
+# seconds to wait before the second and the third attempt
+RETRY_WAITS = (5, 15)
+
+# gateway errors and "service unavailable": often gone a few seconds later
+TEMPORARY_STATUS_CODES = (502, 503, 504)
+
+
+def get_with_retries(url:str, header:Dict[str, str]) -> requests.Response:
+    """
+    Try again after a connection failure, a timeout or a temporary server error:
+    one slow moment of one site must not fail the monthly check.
+    Any other answer (200, 404, 403, 429, ...) is returned at once. A problem that
+    lasts through the last attempt is raised or returned, so the link still fails.
+    """
+    for wait in (*RETRY_WAITS, None):
+        try:
+            req = requests.get(
+                url,
+                # (connect, read) in seconds
+                timeout=(20, 60),
+                headers=header,
+                allow_redirects=True,
+            )
+        except (requests.exceptions.ConnectionError, requests.exceptions.Timeout) as e:
+            if wait is None:
+                raise
+            problem = type(e).__name__
+        else:
+            if wait is None or req.status_code not in TEMPORARY_STATUS_CODES:
+                return req
+            problem = req.status_code
+
+        print(f"{problem} from {url}; next attempt in {wait} s")
+        time.sleep(wait)
 
 
 # prefix of the UserWarning for a link on a host that blocks bots

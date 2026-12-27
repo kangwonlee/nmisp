@@ -484,6 +484,76 @@ def test_check_link__429_from_any_host_warns(monkeypatch):
         cli.check_link_in_cell(cell, cli.get_re_markdown_simple_link(), [])
 
 
+@pytest.fixture
+def fake_get(monkeypatch):
+    """
+    requests.get() gives the listed answers in order: an exception is raised, a
+    number becomes a response with that status code. Waits are recorded, not slept.
+    """
+    def install(*answers):
+        left, waits = list(answers), []
+
+        def get(*args, **kwargs):
+            answer = left.pop(0)
+            if isinstance(answer, Exception):
+                raise answer
+            return FakeResponse(answer)
+
+        monkeypatch.setattr(cli.requests, 'get', get)
+        monkeypatch.setattr(cli.time, 'sleep', waits.append)
+        return left, waits
+
+    return install
+
+
+EXAMPLE_CELL = {
+    "cell_type": "markdown",
+    "metadata": {},
+    "source": "[x](https://www.example.com/page)\n",
+}
+
+
+@pytest.mark.parametrize(
+    "problem",
+    (
+        requests.exceptions.ConnectTimeout("slow"),
+        requests.exceptions.ReadTimeout("slow"),
+        requests.exceptions.ConnectionError("refused"),
+        503,
+    ),
+)
+def test_check_link__temporary_problem_is_retried(fake_get, problem):
+    """a link that answers on the third attempt passes (offline)"""
+    left, waits = fake_get(problem, problem, 200)
+    cli.check_link_in_cell(EXAMPLE_CELL, cli.get_re_markdown_simple_link(), [])
+    assert left == []
+    assert waits == list(cli.RETRY_WAITS)
+
+
+@pytest.mark.parametrize(
+    "problem, expected",
+    (
+        (requests.exceptions.ConnectTimeout("dead"), requests.exceptions.ConnectTimeout),
+        (503, requests.exceptions.HTTPError),
+    ),
+)
+def test_check_link__lasting_problem_still_fails(fake_get, problem, expected):
+    """a site that never answers still fails, after three attempts (offline)"""
+    left, _ = fake_get(problem, problem, problem)
+    with pytest.raises(expected):
+        cli.check_link_in_cell(EXAMPLE_CELL, cli.get_re_markdown_simple_link(), [])
+    assert left == []
+
+
+def test_check_link__404_is_not_retried(fake_get):
+    """a missing page fails at the first attempt (offline)"""
+    left, waits = fake_get(404, 200)
+    with pytest.raises(requests.exceptions.HTTPError):
+        cli.check_link_in_cell(EXAMPLE_CELL, cli.get_re_markdown_simple_link(), [])
+    assert left == [200]
+    assert waits == []
+
+
 def test_get_header__descriptive_user_agent():
     ua = cli.get_header()['User-Agent']
     assert 'nmisp' in ua
