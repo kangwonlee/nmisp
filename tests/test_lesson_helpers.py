@@ -158,8 +158,15 @@ def test_matrix_alloc__rows_are_separate():
 
 def test_show_mat(capsys):
     matrix.show_mat([[1, 2.5], [-3, 1e-12]])
-    lines = capsys.readouterr().out.splitlines()
-    assert [[float(v) for v in line.split()] for line in lines] == [[1, 2.5], [-3, 1e-12]]
+    assert capsys.readouterr().out == (
+        '[[   1.000,   2.500],\n'
+        ' [  -3.000,   0.000]]\n'
+    )
+
+
+def test_show_mat__form(capsys):
+    matrix.show_mat([[1, 1e-12]], form='%g')
+    assert capsys.readouterr().out == '[[1,1e-12]]\n'
 
 
 def test_jacobi_eigenvalues__verbose(capsys):

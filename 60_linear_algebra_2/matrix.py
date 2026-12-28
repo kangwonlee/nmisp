@@ -46,8 +46,8 @@ def transpose_mat(mat_a):
     return list(zip(*mat_a))
 
 
-def show_mat(mat_a):
+def show_mat(m, form='%8.3f'):
     # 행렬을 한 줄에 한 행씩 출력
     # Print the matrix, one row per line
-    for row in mat_a:
-        print(' '.join(f'{value:12.6g}' for value in row))
+    rows = ['[' + ','.join(form % value for value in row) + ']' for row in m]
+    print('[' + ',\n '.join(rows) + ']')
