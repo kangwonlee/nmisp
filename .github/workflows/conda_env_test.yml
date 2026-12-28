@@ -9,6 +9,11 @@ on:
   workflow_dispatch:
   workflow_call:
 
+# Read-only unless a job below asks for more: the test jobs run downloaded
+# packages and do not need to write to the repository.
+permissions:
+  contents: read
+
 jobs:
   detect-changes:
     name: Detect env/Dockerfile changes

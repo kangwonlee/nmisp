@@ -6,6 +6,11 @@ on:
     - cron: '45 01 28 * *'
   workflow_dispatch:
 
+# Read-only unless a job below asks for more: the test jobs run downloaded
+# packages and do not need to write to the repository.
+permissions:
+  contents: read
+
 jobs:
   test_links_utils:
     name: Check links in ipynb
