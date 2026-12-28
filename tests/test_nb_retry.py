@@ -57,3 +57,16 @@ def test_gives_up_after_attempts(monkeypatch):
 
 def test_cell_error_mentioning_kernel_text_is_not_retried():
     assert not test_nb._is_kernel_start_failure(CELL_ERROR + KERNEL_DIED)
+
+
+def test_each_notebook_has_its_own_keras_folder(monkeypatch, tmp_path):
+    folders = []
+
+    def run(args, env, **kwargs):
+        folders.append(env['KERAS_HOME'])
+        return _Result(0, "")
+
+    monkeypatch.setattr(subprocess, "run", run)
+    for name in ('a', 'b'):
+        test_nb._exec_notebook(tmp_path / f'{name}.ipynb', tmp_path / name)
+    assert folders == [str(tmp_path / name / 'keras') for name in ('a', 'b')]
