@@ -24,7 +24,7 @@ class FileProcessor(object):
         assert nb_filename.exists(), nb_filename
 
         return nbformat.reads(
-            nb_filename.read_text(),
+            nb_filename.read_text(encoding='utf-8'),
             nbformat.NO_CONVERT
         )
 
