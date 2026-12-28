@@ -38,7 +38,10 @@ def _exec_notebook(path, tmp_path):
     )
     # run the command above
     # and raise an exception if error
-    _run_with_kernel_start_retry(args, cwd=path.parent.absolute())
+    # Keras downloads straight into one shared file without a lock, so two
+    # notebooks running at the same time can read each other's partial file.
+    env = {**os.environ, 'KERAS_HOME': str(tmp_path / 'keras')}
+    _run_with_kernel_start_retry(args, cwd=path.parent.absolute(), env=env)
 
 
 # Parallel workers (pytest-xdist) occasionally race for the same ZMQ port
@@ -56,10 +59,11 @@ def _is_kernel_start_failure(stderr):
     return any(marker in stderr for marker in KERNEL_START_FAILURE_MARKERS)
 
 
-def _run_with_kernel_start_retry(args, cwd, attempts=KERNEL_START_ATTEMPTS):
+def _run_with_kernel_start_retry(
+        args, cwd, attempts=KERNEL_START_ATTEMPTS, env=None):
     for attempt in range(1, attempts + 1):
         result = subprocess.run(
-            args, cwd=cwd, stderr=subprocess.PIPE, text=True,
+            args, cwd=cwd, env=env, stderr=subprocess.PIPE, text=True,
         )
         sys.stderr.write(result.stderr)
         if result.returncode == 0:
