@@ -27,8 +27,7 @@ def _exec_notebook(path, tmp_path):
 
     tmp_ipynb = (tmp_path / pathlib.Path(path).name).absolute()
     args = (
-        "jupyter", # name of program
-        "nbconvert", # option
+        sys.executable, str(test_folder_path / "run_nbconvert.py"), # nbconvert, without the slider stall
         "--to", "notebook", # conver to another ipynb file
         "--execute", # run while convering
         "--ExecutePreprocessor.timeout=1000",
