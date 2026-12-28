@@ -36,19 +36,22 @@ flowchart TD
     H --> I
 ```
 
+아래 표의 폴더 이름을 클릭하면 그 폴더의 노트북을 Google Colab 에서 바로 여는 링크 모음이 나옴. [`tutorial`](tutorial/link-page.md) 폴더의 링크 모음도 있음.<br>
+Click a folder name in the table below for links that open its notebooks directly in Google Colab. There is also a page for the [`tutorial`](tutorial/link-page.md) folder.
+
 | 폴더<br>Folder | 주제<br>Topic | 주요 내용<br>Key Contents |
 |:---:|:---:|:---|
-| `00_introduction` | 소개<br>Introduction | 부동소수점, 파이썬 복습<br>Floating point, Python review |
-| `10_root_finding` | 방정식의 근<br>Root Finding | 순차, 이분법, 뉴턴-랩슨<br>Sequential, Bisection, Newton-Raphson |
-| `15_optimization` | 최적화<br>Optimization | 커브피팅, 분류, 선형계획<br>Curve fitting, Classification, LP |
-| `20_probability` | 확률 통계<br>Probability | 확률변수, 회귀, 판다스<br>Random variables, Regression, Pandas |
-| `28_interpolation` | 보간법<br>Interpolation | 보간법<br>Interpolation |
-| `30_num_int` | 수치 적분<br>Numerical Integration | 직사각형, 사다리꼴, 심프슨, 수렴 차수<br>Rectangle, Trapezoid, Simpson, Convergence order |
-| `35_sympy` | 기호 연산<br>SymPy | 기호 연산, 보 반력<br>Symbolic math, Beam reaction |
-| `40_linear_algebra_1` | 선형대수 1<br>Linear Algebra 1 | 벡터, 내적, 외적, 행렬<br>Vectors, Dot/Cross product, Matrix |
-| `50_ode` | 상미분방정식<br>ODE | 오일러, 훈, 룽게-쿠타<br>Euler, Heun, Runge-Kutta |
-| `60_linear_algebra_2` | 선형대수 2<br>Linear Algebra 2 | 연립방정식, 고유값, 가우스 소거<br>Systems of equations, Eigenvalues, Gauss elimination |
-| `65_ai_verification` | AI의 주장을 수치적으로 검증<br>AI Numerical Claim Verification | 수치해석적 오라클로 AI 주장 검증<br>Verifying AI claims with a numerical-analysis oracle |
+| [`00_introduction`](00_introduction/link-page.md) | 소개<br>Introduction | 부동소수점, 파이썬 복습<br>Floating point, Python review |
+| [`10_root_finding`](10_root_finding/link-page.md) | 방정식의 근<br>Root Finding | 순차, 이분법, 뉴턴-랩슨<br>Sequential, Bisection, Newton-Raphson |
+| [`15_optimization`](15_optimization/link-page.md) | 최적화<br>Optimization | 커브피팅, 분류, 선형계획<br>Curve fitting, Classification, LP |
+| [`20_probability`](20_probability/link-page.md) | 확률 통계<br>Probability | 확률변수, 회귀, 판다스<br>Random variables, Regression, Pandas |
+| [`28_interpolation`](28_interpolation/link-page.md) | 보간법<br>Interpolation | 보간법<br>Interpolation |
+| [`30_num_int`](30_num_int/link-page.md) | 수치 적분<br>Numerical Integration | 직사각형, 사다리꼴, 심프슨, 수렴 차수<br>Rectangle, Trapezoid, Simpson, Convergence order |
+| [`35_sympy`](35_sympy/link-page.md) | 기호 연산<br>SymPy | 기호 연산, 보 반력<br>Symbolic math, Beam reaction |
+| [`40_linear_algebra_1`](40_linear_algebra_1/link-page.md) | 선형대수 1<br>Linear Algebra 1 | 벡터, 내적, 외적, 행렬<br>Vectors, Dot/Cross product, Matrix |
+| [`50_ode`](50_ode/link-page.md) | 상미분방정식<br>ODE | 오일러, 훈, 룽게-쿠타<br>Euler, Heun, Runge-Kutta |
+| [`60_linear_algebra_2`](60_linear_algebra_2/link-page.md) | 선형대수 2<br>Linear Algebra 2 | 연립방정식, 고유값, 가우스 소거<br>Systems of equations, Eigenvalues, Gauss elimination |
+| [`65_ai_verification`](65_ai_verification/link-page.md) | AI의 주장을 수치적으로 검증<br>AI Numerical Claim Verification | 수치해석적 오라클로 AI 주장 검증<br>Verifying AI claims with a numerical-analysis oracle |
 
 ## [Google Colab](https://colab.research.google.com) 에서 실행하기<br>Running on [Google Colab](https://colab.research.google.com)
 
