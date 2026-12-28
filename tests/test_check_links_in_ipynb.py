@@ -22,6 +22,7 @@ IPYNB = List[CELL]
 base_path = test_folder.parent.absolute()
 
 
+@pytest.mark.network
 def test_check_links_in_ipynb_cells_list(sample_ipynb):
     # still working on
     cli.check_links_in_ipynb_cells_list(sample_ipynb['cells'])
@@ -396,11 +397,13 @@ def fail_cell():
     }
 
 
+@pytest.mark.network
 def test_check_link__success(good_cell):
     r = cli.get_re_markdown_simple_link()
     cli.check_link_in_cell(good_cell, r)
 
 
+@pytest.mark.network
 def test_check_link__fail(fail_cell):
     r = cli.get_re_markdown_simple_link()
     with pytest.raises((urllib.error.URLError, requests.exceptions.HTTPError)):
@@ -563,6 +566,7 @@ def test_get_header__descriptive_user_agent():
 
 
 # https://docs.pytest.org/en/latest/example/parametrize.html
+@pytest.mark.network
 @pytest.mark.parametrize(
     "filename", ipynb_list.get_filename_tuple(
         os.path.abspath(
