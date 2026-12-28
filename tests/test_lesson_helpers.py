@@ -63,6 +63,15 @@ def test_bisection(lower, upper, expected):
     assert rf.bisection(f_root, lower, upper, 1e-9) == pytest.approx(expected, abs=2e-9)
 
 
+@pytest.mark.parametrize('f, lower, upper, expected', (
+    (lambda x: x * x - 4, 0, 4, 2),     # first midpoint is the root
+    (lambda x: x * x - 4, 0, 8, 2),     # second midpoint is the root
+    (lambda x: x, -1, 1, 0),
+))
+def test_bisection__midpoint_is_exactly_the_root(f, lower, upper, expected):
+    assert rf.bisection(f, lower, upper, 1e-6) == expected
+
+
 def test_bisection__no_sign_change():
     with pytest.raises(ValueError):
         rf.bisection(f_root, 4, 10, 1e-6)
@@ -145,6 +154,18 @@ def test_matrix_alloc__rows_are_separate():
     m = matrix.alloc_mat(2, 2)
     m[0][0] = 1.0
     assert m[1][0] == 0.0
+
+
+def test_show_mat(capsys):
+    matrix.show_mat([[1, 2.5], [-3, 1e-12]])
+    lines = capsys.readouterr().out.splitlines()
+    assert [[float(v) for v in line.split()] for line in lines] == [[1, 2.5], [-3, 1e-12]]
+
+
+def test_jacobi_eigenvalues__verbose(capsys):
+    d_verbose, x_verbose = jacobi.eigenvalue_algorithm(A, b_verbose=True)
+    assert 'mat_a001' in capsys.readouterr().out
+    assert (d_verbose, x_verbose) == jacobi.eigenvalue_algorithm(A)
 
 
 def test_jacobi_eigenvalues():
