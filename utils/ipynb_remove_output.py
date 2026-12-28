@@ -28,7 +28,7 @@ if __name__ == '__main__':
         if 1 < len(argv):
             filename = argv[1]
             p = fu.FileProcessor(filename, CellProcessorDeleteOutput())
-            p.process_nb_file()
+            p.process_nb_file(b_write_file=True)
         else:
             print("Usage : python %s <notebook file path>" % os.path.basename(__file__))
             help(nbformat)

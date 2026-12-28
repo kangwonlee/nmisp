@@ -1,5 +1,8 @@
+import json
 import pathlib
 import shutil
+import subprocess
+import sys
 import unittest
 
 import nb_file_util as fu
@@ -43,3 +46,20 @@ class TestRemoveOutput(unittest.TestCase):
 
         for cell in cells:
             self.assertFalse(cell.get('outputs'))
+
+    def test_command_line_writes_the_file(self):
+        def read():
+            return json.loads(self.input_file_name.read_text(encoding='utf-8'))
+
+        before = read()
+        self.assertTrue(any(cell.get('outputs') for cell in before['cells']))
+
+        subprocess.run([sys.executable, rm.__file__, str(self.input_file_name)], check=True)
+
+        after = read()
+        self.assertFalse(any(cell.get('outputs') for cell in after['cells']))
+        # nothing else in the lesson changes
+        self.assertEqual(
+            [cell['source'] for cell in before['cells']],
+            [cell['source'] for cell in after['cells']],
+        )
