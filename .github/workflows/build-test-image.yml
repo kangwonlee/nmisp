@@ -76,7 +76,8 @@ jobs:
 
       - name: collect-only pytest (smoke)
         run: |
-          python -m pytest --collect-only ./tests/ 2>&1 | tail -8 || true
+          # -qq : one line per test file; fails if a test file cannot be imported
+          python -m pytest --collect-only -qq ./tests/
 
       - name: image size report
         run: |
