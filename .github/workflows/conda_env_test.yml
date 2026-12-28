@@ -144,7 +144,9 @@ jobs:
         TEST_IPYNB_IGNORE_FOLDER: tutorial
       run: |
         python --version
-        python -m pytest --numprocesses=auto -m 'not network' ./tests/
+        # run time varies a lot between runners : 4 to 20 minutes
+        lscpu | grep -E '^(Model name|CPU\(s\))' || true
+        python -m pytest --numprocesses=auto -m 'not network' --durations=15 ./tests/
 
   test_ipynb_native:
     needs: badges
@@ -195,7 +197,7 @@ jobs:
         conda env list
         conda activate test-environment
         conda list
-        python -m pytest --numprocesses=auto -m 'not network' ./tests/
+        python -m pytest --numprocesses=auto -m 'not network' --durations=15 ./tests/
       shell: bash -el {0}
 
   test_ipynb_colab:
@@ -243,7 +245,7 @@ jobs:
         TEST_IPYNB_IGNORE_FOLDER: tutorial
       run:  |
         source my_env/bin/activate
-        python -m pytest -n auto -m 'not network' ./tests
+        python -m pytest -n auto -m 'not network' --durations=15 ./tests
 
   update_nmisp_py:
     # Decoupled from test_ipynb_colab: while that job was red for months, it
