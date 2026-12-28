@@ -3,6 +3,7 @@ import pathlib
 import shutil
 import subprocess
 import sys
+import tempfile
 import unittest
 
 import nb_file_util as fu
@@ -18,18 +19,12 @@ class TestRemoveOutput(unittest.TestCase):
         self.original_file_name = utils_tests_folder_path / 'sample_with_output.ipynb'
         assert self.original_file_name.exists(), self.original_file_name
 
-        self.del_this_later = utils_tests_folder_path / 'del_this.ipynb'
+        # a folder of its own : these tests may run at the same time
+        temp_dir = tempfile.TemporaryDirectory()
+        self.addCleanup(temp_dir.cleanup)
 
-        shutil.copy(self.original_file_name, self.del_this_later)
-
-        if self.del_this_later.exists():
-            self.input_file_name = self.del_this_later
-        else:
-            raise IOError('Unable to create %s' % self.del_this_later)
-
-    def tearDown(self):
-        if self.del_this_later.exists():
-            self.del_this_later.unlink()
+        self.input_file_name = pathlib.Path(temp_dir.name) / self.original_file_name.name
+        shutil.copy(self.original_file_name, self.input_file_name)
 
     def test_delete_output_file(self):
         # object under test
