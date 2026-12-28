@@ -57,6 +57,11 @@ def bisection(f, x_lower, x_upper, epsilon):
 
         counter += 1
 
+        # x_new 가 정확히 근이라면 반복을 마침
+        # If x_new is exactly the root, stop iterating
+        if 0 == f(x_new):
+            break
+
         # x_new 와 x_upper 사이에서 f(x)의 부호가 바뀐다면
         # If f(x)'s sign changes between x_new and x_upper
         if 0 > (f(x_upper) * f(x_new)):

@@ -44,3 +44,10 @@ def shape(mat_a):
 def transpose_mat(mat_a):
     _, __ = shape(mat_a)
     return list(zip(*mat_a))
+
+
+def show_mat(mat_a):
+    # 행렬을 한 줄에 한 행씩 출력
+    # Print the matrix, one row per line
+    for row in mat_a:
+        print(' '.join(f'{value:12.6g}' for value in row))
