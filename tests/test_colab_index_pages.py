@@ -2,10 +2,7 @@
 Each lesson folder has a link-page.md with one Google Colab badge per notebook.
 
 The pages are edited by hand, so they can fall behind when a notebook is added,
-renamed or removed (#446).
-
-CI skips tests with "links" in the name : keep that word out of this file's
-name and of the function names.
+renamed or removed (#446). README.md points to every page.
 """
 import pathlib
 import re
@@ -60,3 +57,9 @@ def test_index_page_matches_notebooks(folder:pathlib.Path):
     dead = [path for path in listed if not (REPO / path).is_file()]
     assert not dead, f'no such notebook : fix or remove in {folder.name}/{PAGE_NAME}'
     assert len(listed) == len(set(listed)), f'listed twice in {folder.name}/{PAGE_NAME}'
+
+
+@pytest.mark.parametrize('folder', FOLDERS, ids=lambda folder: folder.name)
+def test_readme_points_to_index_page(folder:pathlib.Path):
+    readme = (REPO / 'README.md').read_text(encoding='utf-8')
+    assert f']({folder.name}/{PAGE_NAME})' in readme, f'add {folder.name} to README.md'
