@@ -95,7 +95,7 @@ def proc_file(full_path:str):
     if b_write:
         notebook.write(full_path)
 
-    ipynb_json = json.loads(ipynb_path.read_text())
+    ipynb_json = json.loads(ipynb_path.read_text(encoding='utf-8'))
 
     assert_id_not_in(ipynb_json["cells"])
 

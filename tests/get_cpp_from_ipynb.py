@@ -126,7 +126,7 @@ def build_markdown_cpp_cell(ipynb_cell):
     cpp_file_basename, _ = os.path.splitext(cpp_file_name)
 
     # open the temporary file and write to it
-    with open(cpp_file_name, 'wt') as cpp_file:
+    with open(cpp_file_name, 'wt', encoding='utf-8') as cpp_file:
         cpp_file.write(txt)
 
     # Build the code
