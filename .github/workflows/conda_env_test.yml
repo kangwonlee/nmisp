@@ -14,6 +14,12 @@ on:
 permissions:
   contents: read
 
+# A new push to a work branch cancels the run of the older push. Every run on
+# main has a group of its own (run_id), so it is never cancelled or kept waiting.
+concurrency:
+  group: CI-${{ github.ref }}-${{ github.ref == 'refs/heads/main' && github.run_id || 'latest-push' }}
+  cancel-in-progress: true
+
 jobs:
   detect-changes:
     name: Detect env/Dockerfile changes
@@ -300,8 +306,10 @@ jobs:
     # signal. Opens/updates one 'ci-alert' issue when a watched job FAILS, or
     # when update_nmisp_py is SKIPPED, and auto-closes it once the watched jobs
     # pass. test_ipynb_colab is watched too, since its repair in 2026-12.
+    # main only: on a work branch the red check already shows the failure, and a
+    # cancelled older run is not a failure.
     needs: [test_utils, badges, test_ipynb_linux, test_ipynb_native, test_ipynb_colab, update_nmisp_py]
-    if: always() && github.event_name != 'fork' && github.actor != 'dependabot[bot]'
+    if: always() && github.ref == 'refs/heads/main' && github.event_name != 'fork' && github.actor != 'dependabot[bot]'
     name: Notify on CI failure
     runs-on: ubuntu-latest
     permissions:
