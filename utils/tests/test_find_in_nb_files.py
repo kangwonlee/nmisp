@@ -224,10 +224,10 @@ def empty_cell() -> CELL:
     }
 
 
-def test_remove_blank_spaces_from_non_string_source(
+def test_remove_blank_spaces_from_empty_source(
         notebook_file_with_trailing_spaces:fnf.NotebookFile,
         empty_cell:CELL):
-    """Test error handling when the cell source is not a string."""
+    """A cell with an empty source stays as it is."""
     nb = notebook_file_with_trailing_spaces
 
     input_cell = copy.deepcopy(empty_cell)
@@ -236,6 +236,46 @@ def test_remove_blank_spaces_from_non_string_source(
     # no changes should be made to the cell
     assert not result
     assert input_cell == empty_cell
+
+
+@pytest.fixture
+def one_notebook_repo(tmp_path:pathlib.Path, monkeypatch) -> pathlib.Path:
+    """A folder with one notebook, in place of the repository"""
+    path = tmp_path / "chapter" / "sample.ipynb"
+    path.parent.mkdir()
+    nb = nbformat.v4.new_notebook(cells=[nbformat.v4.new_code_cell("import math\n")])
+    nbformat.write(nb, path)
+
+    monkeypatch.setattr(fnf, "get_chapter_par_dir", lambda: str(tmp_path))
+    # ignored folder names : do not depend on where pytest puts tmp_path
+    monkeypatch.setattr(fnf.rcu, "is_ignore", lambda path: False)
+
+    return path
+
+
+@pytest.mark.parametrize("switches", [
+    ("False", "False", "False"),
+    ("True", "True", "False"),
+    ("False", "True", "True"),
+])
+def test_main__a_switch_is_off__file_stays_as_it_is(
+        one_notebook_repo:pathlib.Path, switches):
+    before = one_notebook_repo.read_bytes()
+
+    fnf.main(["import", "IMPORT", *switches])
+
+    assert one_notebook_repo.read_bytes() == before
+
+
+def test_main__all_switches_on__file_changes(one_notebook_repo:pathlib.Path):
+    fnf.main(["import", "IMPORT", "True", "True", "True"])
+
+    assert "IMPORT math" in one_notebook_repo.read_text(encoding="utf-8")
+
+
+def test_get_param__neither_true_nor_false__error():
+    with pytest.raises(ValueError, match="expected True or False"):
+        fnf.get_param(["import", "IMPORT", "True", "True", "no"])
 
 
 if "__main__" == __name__:
