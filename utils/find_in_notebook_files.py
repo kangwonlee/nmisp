@@ -10,6 +10,7 @@ to_this : Replace to this string
 b_replace : Replace if true
 b_verbose : Show all cases
 b_arm : If true, overwrite
+Write True or False for each of the last three.
 
 
 2. Config file
@@ -287,11 +288,6 @@ class FindOrReplaceNotebookFileRegex(FindOrReplaceNotebookFile):
 
         self.replace_this_re = re.compile(replace_this)
 
-    def __del__(self):
-        del self.replace_this_re
-
-        super().__del__()
-
     def found(self, cell_dict):
         return self.replace_this_re.findall(cell_dict.get('source'))
 
@@ -321,6 +317,20 @@ def main(argv):
     print('Found %d/%d cases' % (count_found, count_files))
 
 
+def parse_switch(text:str) -> bool:
+    """
+    'True' -> True, 'False' -> False, anything else is an error
+
+    bool('False') is True : without this, a switch turned off on the command line was on
+    """
+    switches = {'true': True, 'false': False}
+
+    if text.lower() not in switches:
+        raise ValueError(f'expected True or False, got {text!r}')
+
+    return switches[text.lower()]
+
+
 def get_param(argv, default_filename='finf.cfg'):
     """
     Get parameters from commandline argument or default file
@@ -328,7 +338,8 @@ def get_param(argv, default_filename='finf.cfg'):
 
     # If commandline argument
     if 5 <= len(argv):
-        replace_this, to_this, b_replace, b_verbose, b_arm = argv[0], argv[1], argv[2], argv[3], argv[4]
+        replace_this, to_this = argv[0], argv[1]
+        b_replace, b_verbose, b_arm = [parse_switch(arg) for arg in argv[2:5]]
     # If commandline argument missing
     else:
         config = configparser.ConfigParser()
