@@ -41,10 +41,12 @@ def recheck(get_msg, step=RECHECK_SEC):
 
 
 def main():
-    from jupyter_client.channels import AsyncZMQSocketChannel
+    from jupyter_client.asynchronous import AsyncKernelClient
     from nbconvert.nbconvertapp import main as nbconvert_main
 
-    AsyncZMQSocketChannel.get_msg = recheck(AsyncZMQSocketChannel.get_msg)
+    # The name of this class differs between versions of jupyter_client
+    channel_class = AsyncKernelClient().shell_channel_class
+    channel_class.get_msg = recheck(channel_class.get_msg)
     nbconvert_main()
 
 
