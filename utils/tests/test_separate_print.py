@@ -248,5 +248,58 @@ def test_process_cell__markdown():
     assert 1 == len(result_list), len(result_list)
 
 
+def test_process_cell__keeps_indentation_and_blank_lines():
+    loop = (
+        'for i in range(3):\n'
+        '    x = i\n'
+        '\n'
+        '    y = x'
+    )
+    text = 's = """\n  two spaces\n"""'
+
+    input_cell = nbformat.v4.new_code_cell(
+        source='\n'.join(['', loop, 'print("x = %s" % x)', '', text, ''])
+    )
+
+    result_list = sp.process_cell(input_cell)
+
+    assert [loop + '\nx', text] == [cell.source for cell in result_list]
+
+
+@pytest.mark.parametrize(
+    'source',
+    [
+        'print("x = %s" % (\n    x + 1\n))',
+        'print("x = %s" % x)  # comment',
+        'print("x = %s" % x, end="")',
+        'print("remainder = %s" % (x % 2))',
+        'print("a % b")',
+    ]
+)
+def test_process_cell__leaves_what_it_cannot_separate(source):
+    result_list = sp.process_cell(nbformat.v4.new_code_cell(source=source))
+
+    assert [source] == [cell.source for cell in result_list]
+
+
+@pytest.mark.parametrize('write', [True, False])
+def test_main__writes_only_if_its_argument_says_so(tmp_path, monkeypatch, write):
+    path = tmp_path / 'sample.ipynb'
+    source = 'x = 1\nprint("x = %s" % x)\ny = 2'
+    nbformat.write(
+        nbformat.v4.new_notebook(cells=[nbformat.v4.new_code_cell(source=source)]),
+        str(path),
+    )
+
+    # The command line says the opposite of the argument
+    monkeypatch.setattr(sys, 'argv', ['separate_print.py'] + ([] if write else ['--write']))
+
+    sp.main(['separate_print.py', str(path)] + (['--write'] if write else []))
+
+    sources = [cell.source for cell in nbformat.read(str(path), 4).cells]
+
+    assert (['x = 1\nx', 'y = 2'] if write else [source]) == sources
+
+
 if "__main__" == __name__:
     pytest.main()

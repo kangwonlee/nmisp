@@ -7,6 +7,7 @@ This script aims to convert each of such line into an independent cell.
 """
 
 
+import ast
 import os
 import sys
 import typing
@@ -31,7 +32,7 @@ def main(argv=sys.argv):
     for cell in gen.gen_cells(ipynb_filename):
         new_cells += process_cell(cell)
 
-    if ('--write' in sys.argv[1:]):
+    if '--write' in argv[1:]:
         nb = nbformat.read(ipynb_filename, nbformat.NO_CONVERT)
         nb['cells'] = new_cells
         result = nbformat.write(nb, ipynb_filename)
@@ -50,12 +51,12 @@ def process_cell(cell:CODE_CELL) -> typing.List[CODE_CELL]:
     else:
         new_source_list = []
         for line in cell['source'].splitlines():
-            if is_line_to_separate(line):
+            if is_line_to_separate(line) and is_safe_to_separate(line):
                 new_source_list.append(separate_line(line))
                 flush_source_lines(new_source_list, result)
             else:
-                if line.strip():
-                    new_source_list.append(line.strip())
+                # Keep the line as it is: indentation is a part of the code
+                new_source_list.append(line)
 
         flush_source_lines(new_source_list, result)
 
@@ -64,6 +65,20 @@ def process_cell(cell:CODE_CELL) -> typing.List[CODE_CELL]:
 
 def is_line_to_separate(line:str, sep=' % ') -> bool:
     return line.startswith('print') and sep in line
+
+
+def is_safe_to_separate(line:str) -> bool:
+    """
+    False if separating would leave code that is not one complete expression,
+    for example a print() that continues on the next line
+    """
+    try:
+        ast.parse(line)
+        ast.parse(separate_line(line), mode='eval')
+    except (SyntaxError, AssertionError):
+        return False
+
+    return True
 
 
 def strip_parentheses(line:str) -> str:
@@ -85,6 +100,12 @@ def separate_line(line:str) -> str:
 
 
 def flush_source_lines(new_source_list:typing.List[str], result:typing.List[CODE_CELL]) -> None:
+    # Blank lines at both ends of a cell are not necessary
+    while new_source_list and not new_source_list[0].strip():
+        del new_source_list[0]
+    while new_source_list and not new_source_list[-1].strip():
+        del new_source_list[-1]
+
     if new_source_list:
         result.append(get_new_code_cell(new_source_list))
     del new_source_list[:]
