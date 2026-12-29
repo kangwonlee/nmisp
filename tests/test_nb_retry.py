@@ -1,6 +1,7 @@
 import pathlib
 import subprocess
 import sys
+import types
 
 import pytest
 
@@ -70,3 +71,14 @@ def test_each_notebook_has_its_own_keras_folder(monkeypatch, tmp_path):
     for name in ('a', 'b'):
         test_nb._exec_notebook(tmp_path / f'{name}.ipynb', tmp_path / name)
     assert folders == [str(tmp_path / name / 'keras') for name in ('a', 'b')]
+
+
+def test_slow_notebook_without_error_fails(monkeypatch):
+    clock = iter((0, test_nb.TIME_LIMIT_SEC + 5))
+    run, _ = _fake_run([_Result(0, "")])
+    monkeypatch.setattr(test_nb.subprocess, "run", run)
+    monkeypatch.setattr(
+        test_nb, "time", types.SimpleNamespace(monotonic=lambda: next(clock))
+    )
+    with pytest.raises(AssertionError, match="took 305 s"):
+        test_nb._run_with_kernel_start_retry(["x"], cwd=".")

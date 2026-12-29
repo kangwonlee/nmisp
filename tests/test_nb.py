@@ -3,6 +3,7 @@ import os
 import pathlib
 import subprocess
 import sys
+import time
 
 import pytest
 
@@ -12,6 +13,10 @@ test_folder_path = file_path.parent.absolute()
 sys.path.insert(0, str(test_folder_path))
 
 import ipynb_list
+
+# The slowest notebook takes about 100 s on GitHub Actions (2026-12).
+# One cell may not take longer than this, nor may a whole notebook.
+TIME_LIMIT_SEC = 300
 
 
 def _exec_notebook(path, tmp_path):
@@ -30,7 +35,7 @@ def _exec_notebook(path, tmp_path):
         sys.executable, str(test_folder_path / "run_nbconvert.py"), # nbconvert, without the slider stall
         "--to", "notebook", # conver to another ipynb file
         "--execute", # run while convering
-        "--ExecutePreprocessor.timeout=1000",
+        f"--ExecutePreprocessor.timeout={TIME_LIMIT_SEC}",
         "--ExecutePreprocessor.kernel_name=python",
         "--output", str(tmp_ipynb), # output file name
         path    # input file name
@@ -58,14 +63,29 @@ def _is_kernel_start_failure(stderr):
     return any(marker in stderr for marker in KERNEL_START_FAILURE_MARKERS)
 
 
+def _check_time_limit(elapsed_sec):
+    """
+    Fail a notebook that finished without an error but far too late
+
+    50_Attractors once waited 1,000 s for a reply that had already arrived,
+    and still passed (#534).
+    """
+    assert elapsed_sec < TIME_LIMIT_SEC, (
+        f"The notebook ran without an error but took {elapsed_sec:.0f} s"
+        f" (limit {TIME_LIMIT_SEC} s)."
+    )
+
+
 def _run_with_kernel_start_retry(
         args, cwd, attempts=KERNEL_START_ATTEMPTS, env=None):
     for attempt in range(1, attempts + 1):
+        start = time.monotonic()
         result = subprocess.run(
             args, cwd=cwd, env=env, stderr=subprocess.PIPE, text=True,
         )
         sys.stderr.write(result.stderr)
         if result.returncode == 0:
+            _check_time_limit(time.monotonic() - start)
             return
         if attempt < attempts and _is_kernel_start_failure(result.stderr):
             print(

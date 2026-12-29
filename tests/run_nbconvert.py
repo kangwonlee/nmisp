@@ -5,7 +5,7 @@ When a cell shows a slider, nbclient sends a widget message to the kernel on
 the same socket on which it waits for the reply. If the reply arrives just
 before that send, the send uses up the "message arrived" signal: nbclient then
 sleeps with the reply already there, until the time limit of the cell. Because
-it finds the reply at the time limit, the notebook passes, only 1,000 s late.
+it finds the reply at the time limit, the cell passes, only very late.
 
 Waiting in short steps looks at the socket again at every step.
 The time limit of a cell stays the same.
