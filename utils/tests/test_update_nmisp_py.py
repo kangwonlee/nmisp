@@ -1,6 +1,7 @@
 import pathlib
-import subprocess
 import sys
+
+import pytest
 
 utils_tests_folder_path = pathlib.Path(__file__).parent.absolute()
 assert utils_tests_folder_path.exists(), utils_tests_folder_path
@@ -25,37 +26,63 @@ def test_get_repo_path():
     assert (repo_path / "utils" / "update_nmisp_py.py").exists()
 
 
-def test_sync_py_files(tmp_path):
-    """
-    Test that .py files are copied correctly,
-    excluding tests/, utils/, and build_util/
-    """
-    dest = tmp_path / "nmisp_py"
-    dest.mkdir()
+def write(path:pathlib.Path, text:str="") -> pathlib.Path:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text, encoding="utf-8")
+    return path
 
-    # Initialise a git repo so git-auto-commit-action would work
-    subprocess.check_call(["git", "init"], cwd=dest)
 
-    repo_path = unp.get_repo_path()
+@pytest.fixture
+def repo(tmp_path:pathlib.Path) -> pathlib.Path:
+    """A small repository with two lesson helpers and files to leave out"""
+    root = tmp_path / "nmisp"
+    write(root / "10_root_finding" / "root_finding.py", "new")
+    write(root / "50_ode" / "ode_solver.py", "ode")
+    write(root / "50_ode" / "tests" / "test_ode_solver.py")
+    write(root / "tests" / "test_nb.py")
+    write(root / "utils" / "update_nmisp_py.py")
+    write(root / "tutorial" / "build_util" / "build.py")
+    write(root / "my_env" / "lib" / "package" / "module.py")
+    return root
 
-    # Run the sync (same logic as main, without CLI wrapper)
-    for path in dest.rglob("*.py"):
-        path.unlink()
-    for path in repo_path.rglob("*.py"):
-        if not (
-            ("tests" in path.relative_to(repo_path).parts[0:2])
-            or
-            ("build_util" in path.relative_to(repo_path).parts[0:2])
-            or
-            ("utils" == path.relative_to(repo_path).parts[0])
-        ):
-            import shutil
-            shutil.copy(path, dest / path.name)
 
-    py_files = list(dest.glob("*.py"))
-    assert len(py_files) > 0, "No .py files were copied"
+@pytest.fixture
+def dest(repo:pathlib.Path) -> pathlib.Path:
+    """The nmisp_py clone, inside the repository as in CI"""
+    root = repo / "nmisp_py_dest"
+    write(root / "README.md", "readme")
+    write(root / "root_finding.py", "old")
+    write(root / "removed_from_nmisp.py")
+    return root
 
-    # Verify excluded files are not present
-    file_names = {f.name for f in py_files}
-    assert "update_nmisp_py.py" not in file_names, "utils/ file should be excluded"
-    assert "test_update_nmisp_py.py" not in file_names, "tests/ file should be excluded"
+
+def get_files(root:pathlib.Path) -> dict:
+    return {path.name: path.read_text(encoding="utf-8") for path in root.iterdir()}
+
+
+def test_main__copies_only_lesson_helpers(repo, dest, monkeypatch):
+    monkeypatch.setattr(unp, "get_repo_path", lambda: repo)
+    monkeypatch.setattr(sys, "argv", ["update_nmisp_py.py", str(dest)])
+
+    unp.main()
+
+    assert get_files(dest) == {
+        "README.md": "readme", "root_finding.py": "new", "ode_solver.py": "ode",
+    }
+
+
+def test_sync__same_name_twice__changes_nothing(repo, dest):
+    write(repo / "50_ode" / "root_finding.py", "another")
+    before = get_files(dest)
+
+    with pytest.raises(ValueError, match="same file name twice"):
+        unp.sync(repo, dest)
+
+    assert get_files(dest) == before
+
+
+def test_get_lesson_helpers__this_repository():
+    names = {path.name for path in unp.get_lesson_helpers(unp.get_repo_path())}
+
+    assert "root_finding.py" in names
+    assert "test_nb.py" not in names
