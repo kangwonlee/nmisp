@@ -1,12 +1,9 @@
 name: build-test-image
 
+# No push trigger here: CI (conda_env_test.yml) calls this workflow when an
+# environment file, the Dockerfile or this file changes, on any branch. A push
+# trigger built the same images a second time, at the same time, on main.
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'tests/environment.*.yml'
-      - 'docker/Dockerfile.nmisp-test'
-      - '.github/workflows/build-test-image.yml'
   workflow_dispatch:
   workflow_call:
 
