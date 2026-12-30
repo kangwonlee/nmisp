@@ -15,10 +15,13 @@ def os_walk_if_not_ignore(root):
     """
     Run an os.walk() loop and yield if not is_ignore()
 
+    Only folder names below root count : root itself may be inside a folder
+    with an ignored name, such as ~/tests/nmisp
+
     root : a path string to a folder
     """
     for root_name, dir_list, filename_list in os.walk(root):
-        if not is_ignore(root_name):
+        if not is_ignore(os.path.relpath(root_name, root)):
             yield root_name, dir_list, filename_list
 
 

@@ -65,7 +65,9 @@ def test_get_filename_tuple(env_ignore_folder_2):
     for filename in tuple_under_test:
         assert isinstance(filename, str)
         assert os.path.exists(filename), f"File Not Found {filename}"
-        assert not ipynb_list.is_ignore(pathlib.Path(filename)), f"Unexpected file {filename}"
+        # from the starting folder, because its own path may have an ignored name
+        relative_path = pathlib.Path(filename).relative_to(pathlib.Path().absolute())
+        assert not ipynb_list.is_ignore(relative_path), f"Unexpected file {filename}"
 
 
 def test_get_ignore_list():
@@ -94,4 +96,8 @@ def test_get_filename_tuple__env_input(env_ignore_folder_2):
             )):
         assert isinstance(filename, str)
         assert os.path.exists(filename), f"File Not Found {filename}"
-        assert not ipynb_list.is_ignore(pathlib.Path(filename)), f"Unexpected file {filename}"
+        # from the starting folder, because its own path may have an ignored name
+        relative_path = pathlib.Path(filename).relative_to(
+            os.path.abspath(os.environ.get('TEST_IPYNB_FOLDER', ''))
+        )
+        assert not ipynb_list.is_ignore(relative_path), f"Unexpected file {filename}"
