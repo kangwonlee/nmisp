@@ -2,8 +2,6 @@ import os
 import pathlib
 import sys
 
-from typing import Dict
-
 import pytest
 
 file_path = pathlib.Path(__file__).absolute()
@@ -29,23 +27,10 @@ def ignore_false_in_env2() -> pathlib.Path:
     return pathlib.Path('~/Documents/Python Scripts/proj/')
 
 
-@pytest.fixture(scope="function")
-def env_ignore_folder_2() -> Dict[str, str]:
-
-    if 'TEST_IPYNB_IGNORE_FOLDER' in os.environ:
-        backup_env = os.environ.get('TEST_IPYNB_IGNORE_FOLDER', '')
-    else:
-        backup_env = False
-
-    os.environ['TEST_IPYNB_IGNORE_FOLDER'] = os.pathsep.join(['subfolder', 'temp'])
-
-    yield os.environ
-
-    # restore env var
-    if isinstance(backup_env, os.PathLike):
-        os.environ['TEST_IPYNB_IGNORE_FOLDER'] = backup_env
-    else:
-        del os.environ['TEST_IPYNB_IGNORE_FOLDER']
+@pytest.fixture
+def env_ignore_folder_2(monkeypatch) -> None:
+    # monkeypatch puts back the value from before the test; CI sets one
+    monkeypatch.setenv('TEST_IPYNB_IGNORE_FOLDER', os.pathsep.join(['subfolder', 'temp']))
 
 
 def test_is_ignore_env_ignore_folder(env_ignore_folder_2, ignore_true, ignore_true_in_env2, ignore_false_in_env2):
