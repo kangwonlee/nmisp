@@ -4,9 +4,8 @@ import pathlib
 import re
 import time
 import urllib.parse as up
-import urllib.request as ur
 import warnings
-from typing import Dict, List
+from typing import Dict, List, Optional
 
 import nbformat
 import requests
@@ -37,11 +36,15 @@ def get_re_markdown_image_link():
     return re.compile(r'\[\!\[.+?\]\(.+?\)\]\((.+?)\)')
 
 
-def check_link_in_cell(cell, r, just_tested:List[str]=[]):
+def check_link_in_cell(cell, r, just_tested:Optional[List[str]]=None):
     """
     cell : ipynb cell
     r : regex. return value from get_re_markdown_simple_link() or get_re_markdown_image_link()
+    just_tested : urls to skip; urls found here are added to it. None starts an empty list.
     """
+    if just_tested is None:
+        just_tested = []
+
     # url match loop
     for m in r.finditer(cell['source']):
         # try to open url part of the match
