@@ -557,6 +557,16 @@ def test_check_link__404_is_not_retried(fake_get):
     assert waits == []
 
 
+def test_check_link__calls_do_not_share_tested_links(fake_get):
+    """without a just_tested list, a second call checks the link again (offline)"""
+    left, _ = fake_get(200, 404)
+    r = cli.get_re_markdown_simple_link()
+    cli.check_link_in_cell(EXAMPLE_CELL, r)
+    with pytest.raises(requests.exceptions.HTTPError):
+        cli.check_link_in_cell(EXAMPLE_CELL, r)
+    assert left == []
+
+
 def test_get_header__descriptive_user_agent():
     ua = cli.get_header()['User-Agent']
     assert 'nmisp' in ua

@@ -5,7 +5,6 @@ import pathlib
 import subprocess
 
 import nbformat
-from nbformat.v4.nbbase import new_code_cell
 
 class FileProcessor(object):
     """
