@@ -247,8 +247,6 @@ def one_notebook_repo(tmp_path:pathlib.Path, monkeypatch) -> pathlib.Path:
     nbformat.write(nb, path)
 
     monkeypatch.setattr(fnf, "get_chapter_par_dir", lambda: str(tmp_path))
-    # ignored folder names : do not depend on where pytest puts tmp_path
-    monkeypatch.setattr(fnf.rcu, "is_ignore", lambda path: False)
 
     return path
 
