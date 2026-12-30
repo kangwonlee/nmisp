@@ -176,7 +176,7 @@ def one_level_ipynb(proj_path:pathlib.Path=get_upper_folder()) -> pathlib.Path:
         if item.is_dir() and (not item.name.startswith('.')):
             chapter_dir = item.absolute()
             for chapter_item in chapter_dir.iterdir():
-                if chapter_item.is_file() and ("ipynb" == chapter_item.suffix.lower()):
+                if chapter_item.is_file() and (".ipynb" == chapter_item.suffix.lower()):
                     yield chapter_item
 
 
@@ -219,7 +219,7 @@ def add_code_to_all_ipynb_tree(index:int, code:str, path:str=get_upper_folder(),
     if b_debug:
         list(itertools.starmap(insert_code_cell_to_ipynb, gen_i_c_p()))
     else:
-        pool = mp.Pool(mp.cpu_count()-1)
+        pool = mp.Pool(max(1, mp.cpu_count()-1))
         pool.starmap(insert_code_cell_to_ipynb, gen_i_c_p())
         pool.close()
         pool.join()
