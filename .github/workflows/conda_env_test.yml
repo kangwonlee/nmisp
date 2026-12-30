@@ -5,7 +5,6 @@ on:
     # day 28: February has no day 30, so that month was skipped
     - cron: '45 01 28 * *'
   push:
-  fork:
   workflow_dispatch:
   workflow_call:
 
@@ -309,7 +308,7 @@ jobs:
     # main only: on a work branch the red check already shows the failure, and a
     # cancelled older run is not a failure.
     needs: [test_utils, badges, test_ipynb_linux, test_ipynb_native, test_ipynb_colab, update_nmisp_py]
-    if: always() && github.ref == 'refs/heads/main' && github.event_name != 'fork' && github.actor != 'dependabot[bot]'
+    if: always() && github.ref == 'refs/heads/main' && github.actor != 'dependabot[bot]'
     name: Notify on CI failure
     runs-on: ubuntu-latest
     permissions:
