@@ -67,7 +67,7 @@ class FileProcessor(object):
 
     def process_nb_node(self):
         if self.nb_node is None:
-            self.read_file()
+            self.nb_node = self.read_file()
 
         result = None
 

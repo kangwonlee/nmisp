@@ -25,6 +25,18 @@ class TestNotebookFileUtil(unittest.TestCase):
         self.assertIn('nbformat', result)
         self.assertIn('nbformat_minor', result)
 
+    def test_process_nb_node_reads_the_file_if_not_yet_read(self):
+        class CellTypeReader(nbutils.CellProcessorBase):
+            def process_cell(self):
+                return self.cell['cell_type']
+
+        processor = nbutils.FileProcessor(self.input_file_name, CellTypeReader())
+
+        result = processor.process_nb_node()
+
+        self.assertTrue(result)
+        self.assertEqual(processor.process_nb_file()['result'], result)
+
 
 if __name__ == '__main__':
     unittest.main()
