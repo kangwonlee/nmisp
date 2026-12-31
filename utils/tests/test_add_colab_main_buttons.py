@@ -1,5 +1,6 @@
 import pathlib
 import sys
+import tempfile
 import unittest
 import urllib.parse as up
 
@@ -113,6 +114,60 @@ class TestAddColabMainButtons(unittest.TestCase):
     def test_has_button_img__code_cell(self):
         result = acb.has_button_img(self.second_code_cell)
         self.assertFalse(result)
+
+
+class TestProcFile(unittest.TestCase):
+    old_button = (
+        '<a href="https://colab.research.google.com/github/a/b/blob/old/c.ipynb" target="_parent">'
+        + acb.get_button_img_tag() + '</a>'
+    )
+
+    def process(self, *sources):
+        """Run proc_file() twice on a notebook of markdown cells, return the sources after each run"""
+        result = []
+
+        # inside the repository, because the script asks git for the address of the button
+        with tempfile.TemporaryDirectory(dir=pathlib.Path(__file__).parent) as folder:
+            path = pathlib.Path(folder) / 'sample.ipynb'
+            nb = nbformat.v4.new_notebook(cells=[nbformat.v4.new_markdown_cell(s) for s in sources])
+            nbformat.write(nb, path)
+
+            for _ in range(2):
+                acb.proc_file(str(path))
+                result.append([cell.source.strip() for cell in nbformat.read(path, nbformat.NO_CONVERT).cells])
+
+            self.button = acb.get_colab_button_cell(str(path))['source']
+
+        return result
+
+    def check(self, sources, expected_after_button):
+        first, second = self.process(*sources)
+        self.assertEqual([self.button] + expected_after_button, first)
+        # the second run has nothing to change
+        self.assertEqual(first, second)
+
+    def test_old_button_only(self):
+        self.check([self.old_button, 'text'], ['text'])
+
+    def test_text_after_button_is_kept(self):
+        self.check([self.old_button + '\n\n# Title\nIntroduction', 'text'], ['# Title\nIntroduction', 'text'])
+
+    def test_text_before_button_is_kept(self):
+        self.check(['# Title\n\n' + self.old_button], ['# Title'])
+
+    def test_button_without_link(self):
+        self.check([acb.get_button_img_tag() + '\n# Title'], ['# Title'])
+
+    def test_no_button(self):
+        self.check(['# Title'], ['# Title'])
+
+    def test_other_image(self):
+        for image in ('<img alt="no address"/>', '<img src="a.png"/>'):
+            with self.subTest(image=image):
+                self.check([image], [image])
+
+    def test_no_cell(self):
+        self.check([], [])
 
 
 class TestAddColabMainButtonsParseArgv(unittest.TestCase):
