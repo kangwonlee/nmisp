@@ -30,6 +30,14 @@ import bs4
 # 76 unrelated notebooks show up in feature-branch diffs.
 BADGE_BRANCH = "main"
 
+BUTTON_IMG_URL = "https://colab.research.google.com/assets/colab-badge.svg"
+
+# the button image, with the link around it if there is one
+BUTTON_IMG_PATTERN = r'<img\b[^>]*' + re.escape(BUTTON_IMG_URL) + r'[^>]*>'
+BUTTON_RE = re.compile(
+    r'<a\b[^>]*>\s*' + BUTTON_IMG_PATTERN + r'\s*</a>|' + BUTTON_IMG_PATTERN
+)
+
 
 import recursively_convert_units as rsc
 import find_in_notebook_files as nbf
@@ -64,7 +72,8 @@ def proc_file(full_path:str):
     notebook = nbf.NotebookFile(full_path)
     cells = list(notebook.gen_cells())
 
-    first_cell = cells[0]
+    # a notebook may have no cell at all
+    first_cell = cells[0] if cells else {"cell_type": None}
     union_cell = copy.deepcopy(first_cell)
     union_cell.update(get_colab_button_cell(full_path))
 
@@ -75,7 +84,11 @@ def proc_file(full_path:str):
         pass
     elif has_button_img(first_cell):
         b_write = True
+        other_text = remove_button(first_cell["source"])
         notebook.overwrite_cell(0, get_colab_button_cell(full_path))
+        if other_text:
+            # the author wrote something next to the button : keep it in its own cell
+            notebook.insert_cell(1, {"cell_type": "markdown", "metadata": {}, "source": other_text})
     else:
         b_write = True
         notebook.insert_cell(0, get_colab_button_cell(full_path))
@@ -168,9 +181,14 @@ def has_button_img(cell:Dict) -> bool:
     if is_markdown(cell):
         soup = bs4.BeautifulSoup(cell["source"], features="lxml")
         if soup.img is not None:
-            result = soup.img["src"] in get_button_img_tag()
+            result = soup.img.get("src") == BUTTON_IMG_URL
 
     return result
+
+
+def remove_button(source:str) -> str:
+    """Return the text of a cell without its Colab button."""
+    return BUTTON_RE.sub('', source).strip()
 
 
 @functools.lru_cache()
@@ -211,7 +229,7 @@ def get_colab_link(full_path:str, github_id:str=None, repo:str=None, branch:str=
 
 
 def get_button_img_tag() -> str:
-    return '''<img src="https://colab.research.google.com/assets/colab-badge.svg" alt="Open In Colab"/>'''
+    return f'''<img src="{BUTTON_IMG_URL}" alt="Open In Colab"/>'''
 
 
 def get_colab_button_cell(full_path:str,) -> Dict:
