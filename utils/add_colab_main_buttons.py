@@ -93,8 +93,6 @@ def proc_file(full_path:str):
         b_write = True
         notebook.insert_cell(0, get_colab_button_cell(full_path))
 
-    notebook.validate()
-
     # remove all ids
     b_write |= notebook.remove_cell_id_from_nodes()
 
@@ -102,6 +100,9 @@ def proc_file(full_path:str):
 
     # remove all trailing whitespaces
     b_write |= notebook.remove_blank_spaces_from_nodes()
+
+    # check the result, not the input : cell ids and the format may not match before the cleanup
+    notebook.validate()
 
     ipynb_path = pathlib.Path(full_path)
 
