@@ -1,3 +1,4 @@
+import json
 import os
 import pathlib
 import sys
@@ -5,6 +6,7 @@ import tempfile
 import unittest
 
 import nbformat
+import pytest
 
 
 sys.path.insert(0,
@@ -158,6 +160,28 @@ class TestWritingFile(unittest.TestCase):
                     in_cell.source.strip() + '\n\n',
                     out_cell.source
                 )
+
+
+@pytest.mark.parametrize('minor', [4, 5])
+@pytest.mark.parametrize('sources', [[], ['a = 1']])
+def test_process_file__writes_valid_notebook(tmp_path, sources, minor):
+    path = tmp_path / 'sample.ipynb'
+    cells = [nbformat.v4.new_code_cell(source) for source in sources]
+    if minor < 5:
+        for cell in cells:
+            del cell['id']
+    nb = nbformat.v4.new_notebook(cells=cells, nbformat_minor=minor)
+    nbformat.write(nb, path)
+
+    tr.process_file(path)
+
+    # Read as plain JSON : nbformat.read() may repair the notebook
+    result = json.loads(path.read_text(encoding='utf-8'))
+    nbformat.validate(result)
+    assert [source + '\n\n' for source in sources] + [''] == [
+        ''.join(cell['source']) for cell in result['cells']
+    ]
+    assert all(('id' in cell) == (5 <= minor) for cell in result['cells'])
 
 
 if "__main__" == __name__:

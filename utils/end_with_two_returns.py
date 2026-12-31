@@ -17,6 +17,10 @@ import typing
 
 import nbformat
 
+sys.path.insert(0, os.path.dirname(__file__))
+
+import nb_file_util
+
 
 def get_cur_dir() -> typing.Union[str, os.PathLike]:
     return os.path.abspath(os.path.dirname(__file__))
@@ -96,12 +100,12 @@ def process_file(input_ipynb_filename, output_ipynb_filename=None):
         process_cell(cell)
 
     # https://stackoverflow.com/questions/38193878/how-to-create-modify-a-jupyter-notebook-from-code-python/45672031#45672031
-    if nb['cells'][-1].source.strip():
+    # A notebook may have no cell at all
+    if not nb['cells'] or nb['cells'][-1].source.strip():
         nb['cells'].append(nbformat.v4.new_code_cell(""))
-    elif "" == nb['cells'][-1].source.strip():
-        nb['cells'][-1].source = ""
+        nb_file_util.remove_cell_id_if_not_allowed(nb)
     else:
-        raise NotImplementedError
+        nb['cells'][-1].source = ""
 
     nbformat.write(nb, output_ipynb_filename)
 

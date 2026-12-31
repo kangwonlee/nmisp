@@ -17,6 +17,7 @@ import nbformat
 sys.path.insert(0, os.path.dirname(__file__))
 
 import end_with_two_returns as gen
+import nb_file_util
 
 
 CODE_CELL = nbformat.notebooknode.NotebookNode
@@ -35,6 +36,7 @@ def main(argv=sys.argv):
     if '--write' in argv[1:]:
         nb = nbformat.read(ipynb_filename, nbformat.NO_CONVERT)
         nb['cells'] = new_cells
+        nb_file_util.remove_cell_id_if_not_allowed(nb)
         result = nbformat.write(nb, ipynb_filename)
     else:
         result = True
