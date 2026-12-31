@@ -244,6 +244,18 @@ class TestSymbolConverter(MyLineConverterTesterBase):
         # end reading processed result
         self.assertSequenceEqual(expected, result)
 
+    def test_process_line_without_quoted_name(self):
+        for source_line in (
+            "var = sym.symbols(var_name)",
+            "b = sym.symbols(f'b:{n}')",
+            "a = np.array(sym.symbols(",
+            "e, f = sym.symbols(list('ef'))",
+            "x, y = sym.symbols('x,",
+        ):
+            with self.subTest(source_line=source_line):
+                self.assertIsNone(self.cp.find_symbol_name_location(source_line))
+                self.assertEqual(source_line, self.cp.process_line(source_line))
+
 
 class TestSymbolConverter00(MyLineConverterTesterBase):
     def test_process_line_00(self):

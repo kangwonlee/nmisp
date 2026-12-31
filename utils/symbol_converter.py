@@ -129,6 +129,10 @@ class SymbolConverter(SymbolLister):
         """
 
         symbol_names_location = self.find_symbol_name_location(source_line)
+        if symbol_names_location is None:
+            # no quoted symbol name to convert
+            return source_line
+
         symbol_names_str = source_line[symbol_names_location[0]:symbol_names_location[1]]
         symbol_names_list = filter(lambda x: bool(x),
                                    [symbol_name.strip() for symbol_name in self.re_split.split(symbol_names_str)])
@@ -152,7 +156,8 @@ class SymbolConverter(SymbolLister):
         """
 
         :param str source_line:
-        :return: (int, int)
+        :return: (int, int), or None if the line has no quoted symbol name,
+            for example sym.symbols(names) or sym.symbols(f'x:{n}')
 
         >>> cp = SymbolConverter()
         >>> source_line = "L_AB_m = sym.symbols('L_AB_m', real=True, nonnegative=True)"
@@ -167,18 +172,20 @@ class SymbolConverter(SymbolLister):
         """
 
         first_attempt = re.search(r'.*\.(Symbol|symbols)\s*\([\'\"]', source_line)
+        if first_attempt is None:
+            return None
+
         quote = source_line[first_attempt.regs[0][1] - 1]
         quote_pattern = chr(92) + quote  # backslash + ['"]
         second_attempt = re.search(r'.*\.(Symbol|symbols)\s*\(' + quote_pattern + r'(.+?)' + quote_pattern, source_line)
 
-        if first_attempt:
-            start = first_attempt.regs[0][1]
-            end = second_attempt.regs[0][1] - 1
-            result = (start, end)
-        else:
-            result = None
+        if second_attempt is None:
+            return None
 
-        return result
+        start = first_attempt.regs[0][1]
+        end = second_attempt.regs[0][1] - 1
+
+        return start, end
 
     def apply_lookup_table(self, text_to_apply, original_symbol_name, lookup_table_dict=None):
         if lookup_table_dict is None:
