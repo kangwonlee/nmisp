@@ -1,4 +1,6 @@
 import pathlib
+import shutil
+import tempfile
 import unittest
 
 import nb_file_util as nbutils
@@ -16,8 +18,18 @@ class TestNotebookFileUtil(unittest.TestCase):
         assert pathlib.Path(self.file_processor.use_default_filename_if_missing(None)).exists()
 
     def test_sample_ipynb(self):
-        # should run without an exception
-        self.file_processor.execute()
+        # nbconvert writes its result next to the input file, so run a copy
+        with tempfile.TemporaryDirectory() as folder:
+            copy = pathlib.Path(shutil.copy(self.input_file_name, folder))
+
+            # should run without an exception
+            nbutils.FileProcessor(copy).execute()
+
+            executed = self.file_processor.read_file(copy.with_suffix('.nbconvert.ipynb'))
+
+        code_cells = [cell for cell in executed['cells'] if cell['cell_type'] == 'code']
+        self.assertTrue(code_cells)
+        self.assertTrue(all(cell['execution_count'] for cell in code_cells))
 
     def test_read_notebook(self):
         result = self.file_processor.read_file()
