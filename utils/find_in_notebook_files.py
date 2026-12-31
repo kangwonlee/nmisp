@@ -321,6 +321,7 @@ def parse_switch(text:str) -> bool:
     """
     'True' -> True, 'False' -> False, anything else is an error
 
+    For the command line and the config file
     bool('False') is True : without this, a switch turned off on the command line was on
     """
     switches = {'true': True, 'false': False}
@@ -342,12 +343,13 @@ def get_param(argv, default_filename='finf.cfg'):
         b_replace, b_verbose, b_arm = [parse_switch(arg) for arg in argv[2:5]]
     # If commandline argument missing
     else:
-        config = configparser.ConfigParser()
+        # interpolation : without None, a % in the strings is an error
+        config = configparser.ConfigParser(interpolation=None)
 
         if not os.path.exists(default_filename):
             raise IOError('Unable to find {filename} from {cwd}'.format(filename=default_filename, cwd=os.getcwd()))
 
-        config.read(default_filename)
+        config.read(default_filename, encoding='utf-8')
 
         # to enable more precise control, adopts ast.litearl_eval
         try:
@@ -359,9 +361,9 @@ def get_param(argv, default_filename='finf.cfg'):
             raise e
 
         # control parameters
-        b_verbose = ('True' == config['control']['verbose'])
-        b_arm = ('True' == config['control']['arm'])
-        b_replace = ('True' == config['control']['replace'])
+        b_verbose, b_arm, b_replace = [
+            parse_switch(config['control'][name]) for name in ('verbose', 'arm', 'replace')
+        ]
 
     return replace_this, to_this, b_replace, b_verbose, b_arm
 

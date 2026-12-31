@@ -276,5 +276,46 @@ def test_get_param__neither_true_nor_false__error():
         fnf.get_param(["import", "IMPORT", "True", "True", "no"])
 
 
+def write_config(path:pathlib.Path, replace_this:str, to_this:str, arm:str="False") -> str:
+    path.write_text(
+        "[control]\n"
+        "verbose = True\n"
+        "replace = True\n"
+        f"arm = {arm}\n"
+        "\n"
+        "[string]\n"
+        f"replace this = {replace_this}\n"
+        f"to this = {to_this}\n",
+        encoding="utf-8",
+    )
+    return str(path)
+
+
+def test_get_param__config_file__sample_in_docstring(tmp_path):
+    config = write_config(tmp_path / "finf.cfg", r"r'#+\s+(하중)$'", "'''하중<br>Load'''")
+
+    assert (r"#+\s+(하중)$", "하중<br>Load", True, True, False) == fnf.get_param([], config)
+
+
+def test_get_param__config_file__percent_sign(tmp_path):
+    config = write_config(tmp_path / "finf.cfg", "'%s'", "'%d'")
+
+    assert ("%s", "%d") == fnf.get_param([], config)[:2]
+
+
+@pytest.mark.parametrize("text, expected", [("True", True), ("true", True), ("False", False)])
+def test_get_param__config_file__switch(tmp_path, text, expected):
+    config = write_config(tmp_path / "finf.cfg", "'a'", "'b'", arm=text)
+
+    assert expected == fnf.get_param([], config)[-1]
+
+
+def test_get_param__config_file__neither_true_nor_false__error(tmp_path):
+    config = write_config(tmp_path / "finf.cfg", "'a'", "'b'", arm="yes")
+
+    with pytest.raises(ValueError, match="expected True or False"):
+        fnf.get_param([], config)
+
+
 if "__main__" == __name__:
     pytest.main([__file__])
