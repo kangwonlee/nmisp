@@ -1,3 +1,4 @@
+import json
 import os
 import sys
 
@@ -299,6 +300,23 @@ def test_main__writes_only_if_its_argument_says_so(tmp_path, monkeypatch, write)
     sources = [cell.source for cell in nbformat.read(str(path), 4).cells]
 
     assert (['x = 1\nx', 'y = 2'] if write else [source]) == sources
+
+
+@pytest.mark.parametrize('minor', [4, 5])
+def test_main__writes_valid_notebook(tmp_path, minor):
+    path = tmp_path / 'sample.ipynb'
+    cell = nbformat.v4.new_code_cell('x = 1\nprint("x = %s" % x)\ny = 2')
+    if minor < 5:
+        del cell['id']
+    nbformat.write(nbformat.v4.new_notebook(cells=[cell], nbformat_minor=minor), path)
+
+    sp.main(['separate_print.py', str(path), '--write'])
+
+    # Read as plain JSON : nbformat.read() may repair the notebook
+    result = json.loads(path.read_text(encoding='utf-8'))
+    nbformat.validate(result)
+    assert 2 == len(result['cells'])
+    assert all(('id' in cell) == (5 <= minor) for cell in result['cells'])
 
 
 if "__main__" == __name__:

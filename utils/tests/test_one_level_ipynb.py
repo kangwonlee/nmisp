@@ -63,3 +63,14 @@ def test_add_code_to_all_ipynb_tree(chapters, b_debug):
 
     for path in chapters["skipped"]:
         assert get_sources(path) == ["a = 1"], path
+
+
+@pytest.mark.parametrize("minor", (4, 5))
+def test_insert_code_cell__valid_in_both_formats(minor):
+    nb_node = nbformat.v4.new_notebook(nbformat_minor=minor)
+
+    nbutils.insert_code_cell(nb_node, 0, CODE)
+
+    # format 4.5 requires a cell id ; older formats do not allow one
+    assert ("id" in nb_node["cells"][0]) == (5 <= minor)
+    nbformat.validate(nb_node)

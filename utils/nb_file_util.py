@@ -194,12 +194,8 @@ def write_nodes_to_ipynb(full_path_ipynb:str, nb_node:nbformat.NotebookNode):
 
 
 def insert_code_cell(nb_node:nbformat.NotebookNode, index:int, code:str) -> nbformat.NotebookNode:
-    new_cell = nbformat.v4.new_code_cell(source=code)
-
-    if "id" in new_cell:
-        del new_cell["id"]
-
-    nb_node["cells"].insert(index, new_cell)
+    nb_node["cells"].insert(index, nbformat.v4.new_code_cell(source=code))
+    remove_cell_id_if_not_allowed(nb_node)
 
     return nb_node
 
@@ -222,6 +218,16 @@ def add_code_to_all_ipynb_tree(index:int, code:str, path:str=get_upper_folder(),
         pool.starmap(insert_code_cell_to_ipynb, gen_i_c_p())
         pool.close()
         pool.join()
+
+
+def remove_cell_id_if_not_allowed(nb_node:nbformat.NotebookNode) -> None:
+    """
+    nbformat.v4.new_code_cell() always adds an id to the new cell.
+    Notebook format 4.5 requires it; a notebook of an older format is not valid with it.
+    """
+    if (nb_node["nbformat"], nb_node["nbformat_minor"]) < (4, 5):
+        for cell in nb_node["cells"]:
+            cell.pop("id", None)
 
 
 def remove_cell_id_from_nodes(nb_node:nbformat.NotebookNode) -> None:
