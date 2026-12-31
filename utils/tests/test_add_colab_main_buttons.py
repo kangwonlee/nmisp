@@ -1,8 +1,10 @@
+import json
 import pathlib
 import sys
 import tempfile
 import unittest
 import urllib.parse as up
+import warnings
 
 import nbformat
 
@@ -168,6 +170,28 @@ class TestProcFile(unittest.TestCase):
 
     def test_no_cell(self):
         self.check([], [])
+
+    def test_new_and_old_format_with_cell_ids(self):
+        # Jupyter saves format 4.5 with cell ids ; an older format does not allow ids,
+        # but some tools write them anyway. The script removes the ids of both.
+        for minor in (5, 4):
+            with self.subTest(minor=minor):
+                with tempfile.TemporaryDirectory(dir=pathlib.Path(__file__).parent) as folder:
+                    path = pathlib.Path(folder) / 'sample.ipynb'
+                    nb = nbformat.v4.new_notebook(cells=[nbformat.v4.new_markdown_cell('text')])
+                    nb['nbformat_minor'] = minor
+                    path.write_text(json.dumps(nb), encoding='utf-8')
+
+                    # a missing id is only a warning in nbformat today: make it an error here
+                    with warnings.catch_warnings():
+                        warnings.filterwarnings('error', message='.*missing an id')
+                        acb.proc_file(str(path))
+
+                    written = json.loads(path.read_text(encoding='utf-8'))
+                    self.assertEqual(4, written['nbformat_minor'])
+                    self.assertEqual(2, len(written['cells']))
+                    self.assertFalse(any('id' in cell for cell in written['cells']))
+                    nbformat.validate(written)
 
 
 class TestAddColabMainButtonsParseArgv(unittest.TestCase):
