@@ -71,3 +71,21 @@ def test_cpp_source_file(tmp_path):
 
     assert 0 == p.returncode, p.stderr
     assert KOREAN in (tmp_path / 'korean.cpp').read_text(encoding='utf-8')
+
+
+def test_find_in_notebook_files_config(tmp_path):
+    (tmp_path / 'finf.cfg').write_text(
+        '[control]\nverbose = False\nreplace = False\narm = False\n\n'
+        f"[string]\nreplace this = '{KOREAN}'\nto this = ''\n",
+        encoding='utf-8',
+    )
+    code = (
+        'import sys\n'
+        f"sys.path.insert(0, {ascii(str(REPO / 'utils'))})\n"
+        'import find_in_notebook_files as fnf\n'
+        f'assert {ascii(KOREAN)} == fnf.get_param([])[0]\n'
+    )
+
+    p = run_with_ascii_default('-c', code, cwd=tmp_path)
+
+    assert 0 == p.returncode, p.stderr
