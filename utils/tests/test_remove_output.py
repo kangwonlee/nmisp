@@ -58,3 +58,36 @@ class TestRemoveOutput(unittest.TestCase):
             [cell['source'] for cell in before['cells']],
             [cell['source'] for cell in after['cells']],
         )
+
+    def count_outputs(self, path:pathlib.Path) -> int:
+        nb_node = json.loads(path.read_text(encoding='utf-8'))
+        return sum(len(cell.get('outputs', [])) for cell in nb_node['cells'])
+
+    def test_command_line_clears_every_file(self):
+        second = self.input_file_name.with_name('second.ipynb')
+        shutil.copy(self.original_file_name, second)
+        self.assertTrue(self.count_outputs(second))
+
+        subprocess.run([sys.executable, rm.__file__, str(self.input_file_name), str(second)], check=True)
+
+        self.assertEqual(0, self.count_outputs(self.input_file_name))
+        self.assertEqual(0, self.count_outputs(second))
+
+    def test_command_line_missing_file_changes_nothing(self):
+        before = self.input_file_name.read_bytes()
+        missing = self.input_file_name.with_name('missing.ipynb')
+
+        result = subprocess.run(
+            [sys.executable, rm.__file__, str(self.input_file_name), str(missing)],
+            capture_output=True, text=True,
+        )
+
+        self.assertNotEqual(0, result.returncode)
+        self.assertIn('missing.ipynb', result.stderr)
+        self.assertEqual(before, self.input_file_name.read_bytes())
+
+    def test_command_line_without_file(self):
+        result = subprocess.run([sys.executable, rm.__file__], capture_output=True, text=True)
+
+        self.assertNotEqual(0, result.returncode)
+        self.assertIn('usage', result.stderr.lower())
