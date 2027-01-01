@@ -74,7 +74,7 @@ jobs:
         uv pip install -r ./utils/requirements.txt
 
     - name: list packages
-      id: list_pakcages
+      id: list_packages
       run: |
         source my_env/bin/activate
         uv pip list
@@ -175,18 +175,6 @@ jobs:
         activate-environment: test-environment
         environment-file: ./tests/environment.${{ matrix.anaconda }}.yml
 
-    - name: diagnose graphviz (Windows, read-only)
-      if: runner.os == 'Windows'
-      continue-on-error: true
-      shell: bash -el {0}
-      run: |
-        conda activate test-environment
-        where dot || true
-        dot -V || true
-        dot -v < /dev/null || true        # loads plugins, prints config
-        conda list "graphviz|pango|cairo|harfbuzz|fontconfig|glib" || true
-        echo 'digraph{a->b}' | dot -Tsvg > /dev/null; echo "dot -Tsvg exit=$?"
-
     - name: pytest
       env:
         TEST_IPYNB_IGNORE_FOLDER: tutorial
@@ -232,7 +220,7 @@ jobs:
         uv pip install --index-url https://download.pytorch.org/whl/cpu torch==2.14.1
 
     - name: list packages
-      id: list_pakcages
+      id: list_packages
       run: |
         source my_env/bin/activate
         uv pip list
