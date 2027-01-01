@@ -1,3 +1,4 @@
+actionlint-py
 bs4
 jupyter
 lxml
