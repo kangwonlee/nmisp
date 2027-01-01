@@ -29,8 +29,6 @@ MODULES = {
 # Mistakes in the lesson text that wait for their correction.
 # After correcting the text, remove the line here.
 KNOWN = {
-    'numpy.close': '00_introduction/10_floating_point.ipynb',   # numpy.isclose
-    'sympy.Polynomial': '35_sympy/10_sympy.ipynb',              # sympy.Poly
 }
 
 CODE_BLOCK = re.compile(r'```.*?```', re.DOTALL)
