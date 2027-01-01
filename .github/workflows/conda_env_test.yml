@@ -97,6 +97,12 @@ jobs:
         source my_env/bin/activate
         git ls-files -z '*.py' | xargs -0 ruff check --select E9,F --output-format github
 
+    - name: no mistakes in the workflow files
+      run: |
+        source my_env/bin/activate
+        # check_links.yml runs once a month, so an error there could hide for weeks
+        actionlint
+
   badges:
     name: Add Google Colab Badges
     needs: test_utils
