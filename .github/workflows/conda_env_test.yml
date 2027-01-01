@@ -166,22 +166,14 @@ jobs:
     steps:
     - uses: actions/checkout@v7
 
-    - name: Cache conda packages
-      uses: actions/cache@v6
-      env:
-        # bumped 2026-12 to drop a possibly stale Windows pkgs cache (graphviz dot crash)
-        CACHE_NUMBER: 1
-      with:
-        path: ~/conda_pkgs_dir
-        key: ${{ runner.os }}-conda-${{ env.CACHE_NUMBER }}-${{ hashFiles(format('tests/environment.{0}.yml', matrix.anaconda)) }}
-
+    # No package cache: with it, "Downloading and Extracting Packages" took longer,
+    # in 2026-12 about 150 s instead of 75 s on macOS, 310 s instead of 195 s on Windows
     - name: setup conda
       uses: conda-incubator/setup-miniconda@v4
       with:
         auto-update-conda: true
         activate-environment: test-environment
         environment-file: ./tests/environment.${{ matrix.anaconda }}.yml
-        use-only-tar-bz2: true
 
     - name: diagnose graphviz (Windows, read-only)
       if: runner.os == 'Windows'
