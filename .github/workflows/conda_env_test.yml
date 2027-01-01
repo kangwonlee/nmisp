@@ -92,6 +92,11 @@ jobs:
         git ls-files -z '*.py' | xargs -0 python -W error::SyntaxWarning -c \
           "import sys; [compile(open(f, encoding='utf-8').read(), f, 'exec') for f in sys.argv[1:]]"
 
+    - name: no undefined names or unused imports in .py files
+      run: |
+        source my_env/bin/activate
+        git ls-files -z '*.py' | xargs -0 ruff check --select E9,F --output-format github
+
   badges:
     name: Add Google Colab Badges
     needs: test_utils
