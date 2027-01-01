@@ -42,7 +42,7 @@ class SymbolConverter(SymbolLister):
     'L_AB_m' -> [wrap_symbol_name] -> 'L_{AB}_{m}' -> 'L_{AB}[m]'
 
     """
-    units_set = {'m', 'mm', 'mm3', 'm2', 'm3', 'm4', 'deg', 'rad', 'N', 'Nm', 'N_m', 'Pa', 'MPa', 'm_s2', 'kg'}
+    units_set = {'m', 'mm', 'mm2', 'mm3', 'mm4', 'm2', 'm3', 'm4', 'deg', 'rad', 'N', 'Nm', 'N_m', 'Pa', 'MPa', 'm_s2', 'kg'}
 
     def __init__(self):
         super().__init__()
@@ -57,6 +57,8 @@ class SymbolConverter(SymbolLister):
             '_{N}[mm]': '[N/mm]',
             '_{N}[m^{2}]': '[N/m^{2}]',
             '_{N}[mm^{2}]': '[N/mm^{2}]',
+            # s2 alone is not in units_set, so this one is still wrapped here
+            '_{m}_{s2}': '[m/s^{2}]',
         }
 
     @staticmethod
@@ -148,8 +150,10 @@ class SymbolConverter(SymbolLister):
         wrapped = self.wrap_symbol_name(symbol_name)
         # first conversion layer : for majority of cases
         result.update(self.apply_lookup_table(wrapped, symbol_name))
-        # second conversion layer : for N/m, N/m^{2} cases
-        result.update(self.apply_lookup_table(result[symbol_name], symbol_name, self.secondary_table_dict))
+        # second conversion layer : for N/m, N/m^{2}, m/s^{2} cases
+        # if the first layer found no unit, continue with the wrapped name
+        first_result = result[symbol_name] if result[symbol_name] != symbol_name else wrapped
+        result.update(self.apply_lookup_table(first_result, symbol_name, self.secondary_table_dict))
         return result[symbol_name]
 
     def find_symbol_name_location(self, source_line):
@@ -195,8 +199,10 @@ class SymbolConverter(SymbolLister):
         # lookup table loop
         for to_be_replaced in lookup_table_dict:
             if text_to_apply.endswith(to_be_replaced):
-                new_small_dict[original_symbol_name] = text_to_apply.replace(to_be_replaced,
-                                                                             lookup_table_dict[to_be_replaced])
+                # The unit is at the end only : the first m of 'x_m_m' is a part of the name
+                new_small_dict[original_symbol_name] = (
+                    text_to_apply[:-len(to_be_replaced)] + lookup_table_dict[to_be_replaced]
+                )
                 # if lookup table original_symbol_name found, break lookup table loop
                 break
 

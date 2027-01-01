@@ -102,7 +102,8 @@ class TestSymbolConverter(MyLineConverterTesterBase):
     def test_unit_underline_wrap_bracket(self):
         self.maxDiff = None
         result = self.cp.unit_underline_wrap_bracket()
-        expected = {'_{mm}': '[mm]', '_{MPa}': '[MPa]', '_{mm3}': '[mm^{3}]', '_{kg}': '[kg]', '_{m3}': '[m^{3}]',
+        expected = {'_{mm}': '[mm]', '_{MPa}': '[MPa]', '_{mm2}': '[mm^{2}]', '_{mm3}': '[mm^{3}]',
+                    '_{mm4}': '[mm^{4}]', '_{kg}': '[kg]', '_{m3}': '[m^{3}]',
                     '_{rad}': '[rad]', '_{m_s2}': '[m/s^{2}]', '_{N}': '[N]', '_{deg}': '[deg]', '_{Pa}': '[Pa]',
                     '_{m2}': '[m^{2}]', '_{m4}': '[m^{4}]', '_{Nm}': '[Nm]', '_{m}': '[m]', '_{N_m}': '[N/m]'}
         self.assertDictEqual(expected, result)
@@ -255,6 +256,24 @@ class TestSymbolConverter(MyLineConverterTesterBase):
             with self.subTest(source_line=source_line):
                 self.assertIsNone(self.cp.find_symbol_name_location(source_line))
                 self.assertEqual(source_line, self.cp.process_line(source_line))
+
+    def test_process_symbol_name_units(self):
+        for symbol_name, expected in (
+            ('a_m_s2', 'a[m/s^{2}]'),
+            ('a_B_m_s2', 'a_{B}[m/s^{2}]'),
+            ('p_N_m2', 'p[N/m^{2}]'),
+            ('p_N_mm2', 'p[N/mm^{2}]'),
+            ('A_mm2', 'A[mm^{2}]'),
+            ('I_mm4', 'I[mm^{4}]'),
+            # only the last part is the unit
+            ('x_m_m', 'x_{m}[m]'),
+            ('x_m_1_m', 'x_{m}_{1}[m]'),
+            # no known unit : no change
+            ('v_m_s', 'v_m_s'),
+            ('t_s2', 't_s2'),
+        ):
+            with self.subTest(symbol_name=symbol_name):
+                self.assertEqual(expected, self.cp.process_symbol_name(symbol_name))
 
 
 class TestSymbolConverter00(MyLineConverterTesterBase):
