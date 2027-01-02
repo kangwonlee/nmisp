@@ -3,6 +3,7 @@ import pathlib
 import sys
 import tempfile
 import unittest
+import unittest.mock
 import urllib.parse as up
 import warnings
 
@@ -197,7 +198,7 @@ class TestProcFile(unittest.TestCase):
 class TestAddColabMainButtonsParseArgv(unittest.TestCase):
     def test_parse_argv__no_args(self):
         result = acb.parse_argv([])
-        self.assertEqual(result.file, pathlib.Path('None'))
+        self.assertIsNone(result.file)
         self.assertEqual(result.directory, acb.get_proj_root())
 
     def test_parse_argv__one_file_arg(self):
@@ -208,8 +209,52 @@ class TestAddColabMainButtonsParseArgv(unittest.TestCase):
     def test_parse_argv__one_dir_arg(self):
         dirname = "test_folder"
         result = acb.parse_argv(['dummy.py', "-d", dirname])
-        self.assertEqual(result.file, pathlib.Path('None'))
+        self.assertIsNone(result.file)
         self.assertEqual(result.directory, pathlib.Path(dirname))
+
+
+class TestAddColabMainButtonsMain(unittest.TestCase):
+    def setUp(self):
+        temp_dir = tempfile.TemporaryDirectory()
+        self.addCleanup(temp_dir.cleanup)
+        self.folder = pathlib.Path(temp_dir.name)
+
+        # main() must not touch the notebooks of this repository during the tests
+        for name in ('proc_file', 'proc_dir'):
+            patcher = unittest.mock.patch.object(acb, name)
+            setattr(self, name, patcher.start())
+            self.addCleanup(patcher.stop)
+
+    def test_main__wrong_path_processes_nothing(self):
+        for option in ('-f', '-d'):
+            with self.subTest(option=option):
+                with self.assertRaises(SystemExit) as raised:
+                    acb.main(['dummy.py', option, str(self.folder / 'typo')])
+
+                self.assertIn('typo', str(raised.exception.code))
+                self.proc_file.assert_not_called()
+                self.proc_dir.assert_not_called()
+
+    def test_main__one_file(self):
+        path = self.folder / 'lesson.ipynb'
+        path.touch()
+
+        acb.main(['dummy.py', '-f', str(path)])
+
+        self.proc_file.assert_called_once_with(path)
+        self.proc_dir.assert_not_called()
+
+    def test_main__one_folder(self):
+        acb.main(['dummy.py', '-d', str(self.folder)])
+
+        self.proc_dir.assert_called_once_with(self.folder)
+        self.proc_file.assert_not_called()
+
+    def test_main__no_args(self):
+        acb.main(['dummy.py'])
+
+        self.proc_dir.assert_called_once_with(acb.get_proj_root())
+        self.proc_file.assert_not_called()
 
 
 if "__main__" == __name__:

@@ -46,9 +46,14 @@ import find_in_notebook_files as nbf
 def main(argv):
     parsed = parse_argv(argv)
 
-    if parsed.file != pathlib.Path('None') and parsed.file.is_file():
+    if parsed.file is not None:
+        # a wrong path must not fall back to every notebook in the repository
+        if not parsed.file.is_file():
+            sys.exit(f"not a file : {parsed.file}")
         proc_file(parsed.file)
     else:
+        if not parsed.directory.is_dir():
+            sys.exit(f"not a folder : {parsed.directory}")
         proc_dir(parsed.directory)
 
 
@@ -56,7 +61,7 @@ def parse_argv(argv:List[str]) -> argparse.Namespace:
     parser = argparse.ArgumentParser()
 
     # Just in case to process only one file
-    parser.add_argument('-f', "--file", required=False, type=pathlib.Path, default='None')
+    parser.add_argument('-f', "--file", required=False, type=pathlib.Path)
     # Just in case to process only one folder
     parser.add_argument('-d', "--directory", required=False, type=pathlib.Path, default=get_proj_root())
 
