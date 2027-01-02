@@ -1,16 +1,21 @@
 """
 Add two new lines at the end of all cells of ipynb files
-Starting from the parent folder, visit all top evel folders
-Convert all .ipynb files
+
+Each argument is an .ipynb file or a folder.
+In a folder, convert the .ipynb files in it and in its top level folders.
+Without an argument, convert the .ipynb files in all top level folders of the repository.
 
 ========
 Examples
 ========
 
-% python end_with_two_returns.py
+% python utils/end_with_two_returns.py 50_ode/10_Forward_Euler.ipynb
+% python utils/end_with_two_returns.py 50_ode
+% python utils/end_with_two_returns.py
 
 """
 
+import argparse
 import os
 import sys
 import typing
@@ -110,11 +115,41 @@ def process_file(input_ipynb_filename, output_ipynb_filename=None):
     nbformat.write(nb, output_ipynb_filename)
 
 
-def main(argv: list):
-    if not argv:
-        argv = [get_par_dir()]
+def find_notebooks(path: typing.Union[str, os.PathLike]) -> typing.List[str]:
+    """
+    The notebook itself, or the notebooks in a folder and in its top level folders
+    """
+    if os.path.isfile(path):
+        return [os.path.abspath(path)] if str(path).endswith('.ipynb') else []
 
-    for ipynb_file in gen_ipynb_files_above(argv[0]):
+    if os.path.isdir(path):
+        return [*gen_files(path), *gen_ipynb_files_above(path)]
+
+    return []
+
+
+def main(argv: list) -> None:
+    parser = argparse.ArgumentParser(
+        description="Add two new lines at the end of all cells of notebook files, in place",
+    )
+    parser.add_argument(
+        'paths', nargs='*',
+        help='.ipynb file or folder; without it, all top level folders of the repository',
+    )
+    args = parser.parse_args(argv)
+
+    if args.paths:
+        # check every path before changing any file
+        found = {path: find_notebooks(path) for path in args.paths}
+        empty = [path for path in found if not found[path]]
+        if empty:
+            parser.error(f"no notebook found : {', '.join(empty)}")
+        # process a notebook once, even if two paths lead to it
+        ipynb_files = dict.fromkeys(file for files in found.values() for file in files)
+    else:
+        ipynb_files = gen_ipynb_files_above()
+
+    for ipynb_file in ipynb_files:
         print(f'processing {ipynb_file}', end=' ')
         process_file(ipynb_file)
         print('done')
