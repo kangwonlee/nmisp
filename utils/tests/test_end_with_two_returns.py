@@ -184,5 +184,67 @@ def test_process_file__writes_valid_notebook(tmp_path, sources, minor):
     assert all(('id' in cell) == (5 <= minor) for cell in result['cells'])
 
 
+@pytest.fixture
+def notebooks(tmp_path):
+    """
+    Two notebooks in folder a and one in folder b
+    """
+    paths = [tmp_path / name for name in ('a/first.ipynb', 'a/second.ipynb', 'b/third.ipynb')]
+    for path in paths:
+        path.parent.mkdir(exist_ok=True)
+        nbformat.write(nbformat.v4.new_notebook(cells=[nbformat.v4.new_code_cell('x = 1')]), path)
+    return paths
+
+
+def get_changed(paths) -> list:
+    return [path.name for path in paths if 'x = 1\n\n' == nbformat.read(path, 4).cells[0].source]
+
+
+@pytest.mark.parametrize('args, expected', [
+    (['a/second.ipynb'], ['second.ipynb']),
+    (['a'], ['first.ipynb', 'second.ipynb']),
+    (['.'], ['first.ipynb', 'second.ipynb', 'third.ipynb']),
+    (['a/first.ipynb', 'b'], ['first.ipynb', 'third.ipynb']),
+])
+def test_main__processes_what_is_given(tmp_path, monkeypatch, notebooks, args, expected):
+    monkeypatch.chdir(tmp_path)
+
+    tr.main(args)
+
+    assert expected == get_changed(notebooks)
+
+
+def test_main__processes_a_notebook_once(tmp_path, monkeypatch, capsys, notebooks):
+    monkeypatch.chdir(tmp_path)
+
+    tr.main(['a/first.ipynb', 'a', '.'])
+
+    assert len(notebooks) == capsys.readouterr().out.count('processing ')
+
+
+@pytest.mark.parametrize('wrong', ['missing', 'empty', 'note.txt'])
+def test_main__wrong_path_stops_before_any_change(tmp_path, monkeypatch, capsys, notebooks, wrong):
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / 'empty').mkdir()
+    (tmp_path / 'note.txt').write_text('not a notebook')
+
+    with pytest.raises(SystemExit) as e:
+        tr.main(['a', wrong])
+
+    assert 2 == e.value.code
+    assert wrong in capsys.readouterr().err
+    assert [] == get_changed(notebooks)
+
+
+def test_main__without_argument_visits_the_repository(monkeypatch):
+    processed = []
+    monkeypatch.setattr(tr, 'process_file', processed.append)
+
+    tr.main([])
+
+    assert list(tr.gen_ipynb_files_above()) == processed
+    assert processed
+
+
 if "__main__" == __name__:
     unittest.main()
