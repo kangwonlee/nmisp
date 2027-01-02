@@ -4,9 +4,17 @@ Following pattern appears repeatedly:
     print("<sympy cmd> %s" % <sympy md>)
 
 This script aims to convert each of such line into an independent cell.
+
+========
+Examples
+========
+
+% python utils/separate_print.py first.ipynb second.ipynb --write
+
 """
 
 
+import argparse
 import ast
 import os
 import sys
@@ -23,25 +31,34 @@ import nb_file_util
 CODE_CELL = nbformat.notebooknode.NotebookNode
 
 
-def main(argv=sys.argv):
-    assert 1 < len(argv)
-    ipynb_filename = argv[1]
-    assert os.path.exists(ipynb_filename), ipynb_filename
+def main(argv=sys.argv) -> None:
+    parser = argparse.ArgumentParser(
+        description='Separate each print("..." % x) line into its own cell',
+    )
+    parser.add_argument('notebooks', nargs='+', help='path to an .ipynb file')
+    parser.add_argument('--write', action='store_true', help='change the files; without it, only check that they can be processed')
+    args = parser.parse_args(argv[1:])
 
+    # check every path before changing any file
+    missing = [path for path in args.notebooks if not os.path.isfile(path)]
+    if missing:
+        parser.error(f"not a file : {', '.join(missing)}")
+
+    for path in args.notebooks:
+        process_file(path, write=args.write)
+
+
+def process_file(ipynb_filename:str, write:bool=False) -> None:
     new_cells = []
 
     for cell in gen.gen_cells(ipynb_filename):
         new_cells += process_cell(cell)
 
-    if '--write' in argv[1:]:
+    if write:
         nb = nbformat.read(ipynb_filename, nbformat.NO_CONVERT)
         nb['cells'] = new_cells
         nb_file_util.remove_cell_id_if_not_allowed(nb)
-        result = nbformat.write(nb, ipynb_filename)
-    else:
-        result = True
-
-    return result
+        nbformat.write(nb, ipynb_filename)
 
 
 def process_cell(cell:CODE_CELL) -> typing.List[CODE_CELL]:

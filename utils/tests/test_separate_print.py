@@ -319,5 +319,37 @@ def test_main__writes_valid_notebook(tmp_path, minor):
     assert all(('id' in cell) == (5 <= minor) for cell in result['cells'])
 
 
+def write_notebook_to_separate(path) -> None:
+    cell = nbformat.v4.new_code_cell('x = 1\nprint("x = %s" % x)\ny = 2')
+    nbformat.write(nbformat.v4.new_notebook(cells=[cell]), str(path))
+
+
+@pytest.mark.parametrize('write_first', [True, False])
+def test_main__processes_every_notebook(tmp_path, write_first):
+    paths = [tmp_path / 'first.ipynb', tmp_path / 'second.ipynb']
+    for path in paths:
+        write_notebook_to_separate(path)
+
+    names = [str(path) for path in paths]
+    sp.main(['separate_print.py'] + (['--write'] + names if write_first else names + ['--write']))
+
+    for path in paths:
+        assert 2 == len(nbformat.read(str(path), 4).cells), path.name
+
+
+@pytest.mark.parametrize('wrong', ['--wirte', 'missing.ipynb'])
+def test_main__wrong_argument_stops_before_any_change(tmp_path, capsys, wrong):
+    path = tmp_path / 'sample.ipynb'
+    write_notebook_to_separate(path)
+    before = path.read_bytes()
+
+    with pytest.raises(SystemExit) as e:
+        sp.main(['separate_print.py', str(path), wrong, '--write'])
+
+    assert 2 == e.value.code
+    assert wrong in capsys.readouterr().err
+    assert before == path.read_bytes()
+
+
 if "__main__" == __name__:
     pytest.main()
