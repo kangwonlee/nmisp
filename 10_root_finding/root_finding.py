@@ -1,5 +1,5 @@
 import math
-import pylab as py
+import numpy as np
 
 
 def sequential(f, x_init, x_interval, epsilon, x_final):
@@ -9,7 +9,7 @@ def sequential(f, x_init, x_interval, epsilon, x_final):
 
     # 일련의 x_i 값을 미리 준비한다
     # Prepare a series of x_i values in advance
-    x_array = py.arange(x_init, x_final+x_interval*0.5, x_interval)
+    x_array = np.arange(x_init, x_final+x_interval*0.5, x_interval)
 
     # 몇번 반복했는지 측정해 보자
     # Let's count the number of iterations

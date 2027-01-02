@@ -1,8 +1,8 @@
-import pylab as py
+import numpy as np
 
 
 def num_int_0(f, xi, xe, n):
-    x_array = py.linspace(xi, xe, n+1)
+    x_array = np.linspace(xi, xe, n+1)
     delta_x = x_array[1] - x_array[0]
 
     integration_result = 0.0
@@ -13,7 +13,7 @@ def num_int_0(f, xi, xe, n):
 
 
 def num_int_1(f, xi, xe, n):
-    x_array = py.linspace(xi, xe, n+1)
+    x_array = np.linspace(xi, xe, n+1)
     delta_x = x_array[1] - x_array[0]
 
     integration_result = 0.0
@@ -31,7 +31,7 @@ def num_int_2(f, xi, xe, n):
     if n % 2:
         n += 1
 
-    x_array = py.linspace(xi, xe, n+1)
+    x_array = np.linspace(xi, xe, n+1)
     delta_x = x_array[1] - x_array[0]
     delta_x_third = delta_x / 3.0
 
